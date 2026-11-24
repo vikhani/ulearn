@@ -2,13 +2,21 @@
 
 `Current Status`
 =================
-**Last Updated:** 2026-11-24 21:00
-**Tasks Completed:** 4
-**Current Task:** TASK-4 Complete
+**Last Updated:** 2026-11-24 21:05
+**Tasks Completed:** 5
+**Current Task:** TASK-5 Complete
 
 ----------------------------------------------
 
 ## Session Log
+
+### 2026-11-24 — TASK-5: FLOW-1 e2e (happy path and wrong password)
+
+- Added `tests/flow-1-auth.spec.ts`: guard redirect to `/login`, valid sign in landing on `/courses`, reload keeping the session, sign out returning to `/login` and re-blocking protected routes, plus the wrong-password inline alert with no navigation. Role/label selectors only, no fixed timeouts.
+- Consolidated the old `tests/auth.spec.ts` into the flow spec and moved both specs (and the smoke spec) onto `tests/support/credentials.ts`, which reads `BOOTSTRAP_*` from the environment and fails loudly when unset — no hard-coded credentials.
+- `tests/support/env.ts` loads the repo `.env` from `playwright.config.ts`, so `npm run test:e2e` works without exporting variables.
+- Full Playwright suite (3 specs) passes; agent-browser walk confirmed clean console on sign-in, reload, sign out, and guard.
+- Screenshots: `.agent/screenshots/TASK-5-1.png` (inline 401), `TASK-5-2.png` (signed in), `TASK-5-3.png` (after reload), `TASK-5-4.png` (signed out, protected route blocked).
 
 ### 2026-11-24 — TASK-4: Wire FLOW-1 end to end (no mocks)
 

@@ -16,6 +16,7 @@ frontend/             React 19 + TypeScript SPA (Vite)
   src/test/           Vitest setup
   public/             Static assets served as-is
 tests/                Playwright end-to-end specs
+  support/            Shared e2e helpers (repo env loading, bootstrap credentials)
 scripts/              Setup, build, test, lint, run, clean, dev helpers
 docs/                 Development guide, ADRs, API docs, agent docs
 openspec/             Specifications and change proposals

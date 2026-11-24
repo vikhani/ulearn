@@ -1,4 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
+import { loadRepoEnv } from './tests/support/env'
+
+loadRepoEnv()
 
 /**
  * See https://playwright.dev/docs/test-configuration.
