@@ -2,13 +2,22 @@
 
 `Current Status`
 =================
-**Last Updated:** 2026-11-25 00:05
-**Tasks Completed:** 9
-**Current Task:** TASK-9 Complete
+**Last Updated:** 2026-11-25 00:30
+**Tasks Completed:** 10
+**Current Task:** TASK-10 Complete
 
 ----------------------------------------------
 
 ## Session Log
+
+### 2026-11-25 — TASK-10: Wire FLOW-3 (play → heartbeat → complete, no mocks)
+
+- Verification slice: audited the FLOW-3 production path (`LessonPlayer`, `useHeartbeatTimer`, `features/progress/api.ts`, `CourseProgressPanel`, `CourseDetailPage`, `youtube.ts`) — no mocked player, fake heartbeat, or hard-coded progress remains; every `mock`/`fixture` reference lives only in Vitest files. No production code change was needed.
+- agent-browser walk against the real stub backend with a browser-side `YT.Player` stub installed via `--init-script` (the sandbox blocks `googlevideo`, so media cannot advance on its own; production code is unchanged and nothing is committed). Starting from a cleaned progress row: selecting lesson 1 mounted the player, `play()` produced a `POST …/heartbeat` (`watchedSeconds:14`, 200) while progress stayed 0/3; seeking to 91 s and pausing flushed a second heartbeat (`watchedSeconds:91`) that crossed the 0.95 threshold and completed the lesson — the list badge flipped to Complete and the bar to 1/3 · 33% without a reload. Waiting 20 s more showed no further heartbeats, so pausing stops them.
+- Reload persisted the state (UI 1/3 · 33%; `GET /api/courses/{c}/progress` returned `completedLessons:1`, lesson `COMPLETE`).
+- States: an empty playlist course (`PLstubEmpty01`) showed "No lessons" and "This course has no lessons yet."; a lesson marked unavailable (simulating a re-sync removal) rendered as a non-playable row with "Unavailable — mark complete manually". Console clean (info/debug only), no page errors.
+- Suites: 100 Vitest tests pass (97.75% statements), full Playwright suite (6 tests) passes, oxlint/prettier/`tsc` clean.
+- Screenshots: `.agent/screenshots/TASK-10-1.png` (playing, heartbeat fired, 0/3), `TASK-10-2.png` (completed at threshold, 1/3 · 33%), `TASK-10-3.png` (after reload), `TASK-10-4.png` (empty playlist, "No lessons"), `TASK-10-5.png` (unavailable lesson state).
 
 ### 2026-11-25 — TASK-9: Embedded lesson player, heartbeats, and progress display
 
