@@ -2,13 +2,21 @@
 
 `Current Status`
 =================
-**Last Updated:** 2026-11-25 00:45
-**Tasks Completed:** 12
-**Current Task:** TASK-12 Complete
+**Last Updated:** 2026-11-25 00:33
+**Tasks Completed:** 13
+**Current Task:** TASK-13 Complete
 
 ----------------------------------------------
 
 ## Session Log
+
+### 2026-11-25 — TASK-13: Wire FLOW-4 (manual mark precedence and clear, no mocks)
+
+- Verification slice: searched the FLOW-4 production path (`CourseDetailPage`, `LessonActions`, `features/progress/api.ts`, `useHeartbeatTimer`, backend `ProgressService`/`LessonProgressEntity`) for mocked mutations, fixture states, or placeholder logic — none; every `mock`/`stub` reference lives only in Vitest files. No production change was needed.
+- agent-browser walk against the real stub backend with a browser-side `YT.Player` stub installed via `--init-script` (the sandbox blocks `googlevideo`, so production code is unchanged and nothing is committed). Marked lesson 1 complete → 1/3 · 33% with a manual override; played briefly (heartbeat `watchedSeconds:10`) and the mark held. Cleared the mark → 0/3; a later heartbeat (`watchedSeconds:20`) left the lesson In progress, confirming automatic tracking resumed. Re-marked and reloaded → 1/3 persisted.
+- Unavailable lesson: set the third fixture lesson `available = false` in the DB, reloaded, marked it complete from the row action → 1/3 · 33% with "Unavailable — mark complete manually"; cleared it back to 0/3. Reverted the fixture row afterwards.
+- Console clean (Vite connect + React DevTools info only), no page errors. Full Playwright suite (9 tests) passes; 107 Vitest tests pass; oxlint, prettier, and `tsc` clean.
+- Screenshots: `.agent/screenshots/TASK-13-1.png` (manual mark), `TASK-13-2.png` (mark holds after heartbeat), `TASK-13-3.png` (cleared, automatic), `TASK-13-4.png` (unavailable lesson marked complete), `TASK-13-5.png` (unavailable lesson cleared).
 
 ### 2026-11-25 — TASK-12: Manual lesson mark and clear, including unavailable lessons
 
