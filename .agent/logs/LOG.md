@@ -2,13 +2,22 @@
 
 `Current Status`
 =================
-**Last Updated:** 2026-11-24 20:15
-**Tasks Completed:** 1
-**Current Task:** TASK-1 Complete
+**Last Updated:** 2026-11-24 20:19
+**Tasks Completed:** 2
+**Current Task:** TASK-2 Complete
 
 ----------------------------------------------
 
 ## Session Log
+
+### 2026-11-24 — TASK-2: Frontend foundation
+
+- Added Tailwind v4 via `@tailwindcss/vite`; `src/index.css` maps the existing CSS variables to semantic theme tokens, so light/dark follow `prefers-color-scheme` with no new palette.
+- Initialized shadcn/ui (`components.json`) and added Button, Input, Dialog, Card, Label, and the sonner Toaster under `src/components/ui`.
+- Added `src/shared/api/client.ts` (typed get/post/put/patch/delete, Basic auth injection, problem+json to `ApiError`) and `src/shared/auth/store.ts` (sessionStorage-backed Basic credentials).
+- Added the route shell (`src/app/router.tsx`), AppLayout nav, placeholder routes, 404 page, router error element, and a render error boundary; wrapped the app in QueryClientProvider and the Toaster in `main.tsx`.
+- 31 Vitest tests pass with 97% statement coverage; lint, typecheck, build, and the Playwright smoke spec pass.
+- Screenshot: `.agent/screenshots/TASK-2-1.png` (light), `.agent/screenshots/TASK-2-2.png` (dark).
 
 ### 2026-11-24 — TASK-1: Verify prerequisites and sandbox tooling
 

@@ -6,7 +6,13 @@ backend/              Spring Boot API (Gradle, Java 21, Postgres + Flyway)
   src/main/resources/ Config, Flyway migrations, static assets
   src/test/java/      Unit and integration tests
 frontend/             React 19 + TypeScript SPA (Vite)
-  src/                App source
+  src/app/            Route declarations and app wiring
+  src/components/ui/  shadcn/ui primitives
+  src/lib/            Shared frontend helpers
+  src/shared/api/     Typed API client and error mapping
+  src/shared/auth/    Session auth store
+  src/shared/layout/  App shell, navigation, not-found and error boundaries
+  src/test/           Vitest setup
   public/             Static assets served as-is
 tests/                Playwright end-to-end specs
 scripts/              Setup, build, test, lint, run, clean, dev helpers

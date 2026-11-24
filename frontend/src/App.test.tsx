@@ -1,15 +1,40 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
+import { describe, expect, it } from 'vitest'
 import App from './App'
 
-describe('App', () => {
-  it('renders the app shell', () => {
-    render(
-      <MemoryRouter>
-        <App />
-      </MemoryRouter>,
-    )
-    expect(screen.getByRole('heading', { name: /ulearn/i })).toBeInTheDocument()
+function renderAt(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>,
+  )
+}
+
+describe('App shell', () => {
+  it('renders the top navigation on the courses route', () => {
+    renderAt('/courses')
+
+    expect(screen.getByRole('heading', { name: 'Courses' })).toBeInTheDocument()
+    for (const label of ['Courses', 'Compilations', 'Plans', 'Account']) {
+      expect(screen.getByRole('link', { name: label })).toBeInTheDocument()
+    }
+  })
+
+  it('redirects the root route to courses', () => {
+    renderAt('/')
+
+    expect(screen.getByRole('heading', { name: 'Courses' })).toBeInTheDocument()
+  })
+
+  it('renders the not-found page for unknown routes', () => {
+    renderAt('/missing')
+
+    expect(
+      screen.getByRole('heading', { name: 'Page not found' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'Back to courses' }),
+    ).toBeInTheDocument()
   })
 })
