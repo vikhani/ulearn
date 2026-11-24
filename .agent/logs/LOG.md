@@ -2,13 +2,22 @@
 
 `Current Status`
 =================
-**Last Updated:** 2026-11-25 00:30
-**Tasks Completed:** 10
-**Current Task:** TASK-10 Complete
+**Last Updated:** 2026-11-25 00:20
+**Tasks Completed:** 11
+**Current Task:** TASK-11 Complete
 
 ----------------------------------------------
 
 ## Session Log
+
+### 2026-11-25 — TASK-11: FLOW-3 e2e (play to completion, progress persists)
+
+- Added `tests/flow-3-study.spec.ts` (serial). Happy path: signs in, opens a seeded fixture course, drives the player to the completion threshold, asserts the lesson badge flips to Complete, the summary advances by one, and both survive a reload. Error path: `page.route` fails the first `POST …/heartbeat` with a 500; the page shows no crash, then a later successful heartbeat completes the lesson.
+- Added `tests/support/youtube.ts`, which installs a controllable `YT.Player` stub via `page.addInitScript` before app scripts run. Specs set `currentTime` and emit playing/paused states to flush real heartbeats deterministically, instead of depending on flaky embed media (the sandbox blocks `googlevideo`).
+- Extended `tests/support/courses.ts` with `seedCourse`/`removeAllCourses` API helpers, and added a `PLstubStudy02` practice fixture to `StubYouTubeClient` (plus its unit test and `docs/api/catalog.md` row) so FLOW-3's monotonic, playlist-keyed progress stays isolated from the FLOW-2 fixture.
+- Fixed a cross-spec race the suite exposed: the app is single-user, so parallel specs leaked courses into each other's list assertions. `playwright.config.ts` now runs serially (`fullyParallel: false`, `workers: 1`) and both flow specs clear all courses in `beforeEach`.
+- Verification: full Playwright suite (8 tests) passes on two consecutive runs (the spec stays green when the practice playlist's progress is already complete, via a first-incomplete-lesson fallback). Backend `./gradlew build` passes (JaCoCo/spotless/checkstyle). 100 Vitest tests, oxlint, prettier, and `tsc` clean.
+- Screenshot: `.agent/screenshots/TASK-11-1.png` (fixture course with per-lesson Complete badges and the `N/3 complete · %` summary).
 
 ### 2026-11-25 — TASK-10: Wire FLOW-3 (play → heartbeat → complete, no mocks)
 

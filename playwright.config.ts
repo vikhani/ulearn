@@ -8,11 +8,13 @@ loadRepoEnv()
  */
 export default defineConfig({
   testDir: './tests',
-  fullyParallel: true,
+  // The app is single-user (interim Basic auth), so specs share one account's data and must run
+  // serially: a course created by one spec would otherwise leak into another's list assertions.
+  fullyParallel: false,
+  workers: 1,
   globalTimeout: 30 * 60 * 1000,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 1,
-  workers: process.env.CI ? 3 : 6,
   reporter: 'html',
   use: {
     baseURL: 'http://localhost:5173',

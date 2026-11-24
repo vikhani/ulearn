@@ -160,6 +160,7 @@ playlists, so frontend tests and smoke runs never call YouTube and never spend q
 | Fixture playlist id | Outcome |
 | --- | --- |
 | `PLstubStudy01` | Three ordered lessons; URL `https://www.youtube.com/playlist?list=PLstubStudy01` |
+| `PLstubStudy02` | Three ordered lessons; URL `https://www.youtube.com/playlist?list=PLstubStudy02` |
 | `PLstubEmpty01` | Empty playlist; URL `https://www.youtube.com/playlist?list=PLstubEmpty01` |
 | `PLstubMissing1` | `422` (playlist unavailable); URL `https://www.youtube.com/playlist?list=PLstubMissing1` |
 | `PLstubBusy01` | `503` (YouTube busy); URL `https://www.youtube.com/playlist?list=PLstubBusy01` |

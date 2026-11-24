@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { FIXTURE_PLAYLIST_URL, removeFixtureCourses } from './support/courses'
+import { FIXTURE_PLAYLIST_URL, removeAllCourses } from './support/courses'
 import { signIn } from './support/session'
 
 const LESSON_TITLES = [
@@ -12,7 +12,7 @@ test.describe('FLOW-2: add a course by URL', () => {
   test.describe.configure({ mode: 'serial' })
 
   test.beforeEach(async ({ request }) => {
-    await removeFixtureCourses(request)
+    await removeAllCourses(request)
   })
 
   test('adds a playlist, lists it, opens ordered lessons, and persists after reload', async ({

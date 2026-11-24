@@ -21,12 +21,15 @@ import org.springframework.stereotype.Component;
 public class StubYouTubeClient implements YouTubeClient {
 
   public static final String STUDY_PLAYLIST_ID = "PLstubStudy01";
+  public static final String PRACTICE_PLAYLIST_ID = "PLstubStudy02";
   public static final String EMPTY_PLAYLIST_ID = "PLstubEmpty01";
   public static final String MISSING_PLAYLIST_ID = "PLstubMissing1";
   public static final String BUSY_PLAYLIST_ID = "PLstubBusy01";
 
   public static final String STUDY_PLAYLIST_URL =
       "https://www.youtube.com/playlist?list=" + STUDY_PLAYLIST_ID;
+  public static final String PRACTICE_PLAYLIST_URL =
+      "https://www.youtube.com/playlist?list=" + PRACTICE_PLAYLIST_ID;
   public static final String EMPTY_PLAYLIST_URL =
       "https://www.youtube.com/playlist?list=" + EMPTY_PLAYLIST_ID;
   public static final String MISSING_PLAYLIST_URL =
@@ -43,6 +46,13 @@ public class StubYouTubeClient implements YouTubeClient {
               video("stubVideo001", "Welcome to the course", 0, 95),
               video("stubVideo002", "Setting up your environment", 1, 140),
               video("stubVideo003", "Your first lesson", 2, 65)),
+          PRACTICE_PLAYLIST_ID,
+          playlist(
+              PRACTICE_PLAYLIST_ID,
+              "Stub Practice Playlist",
+              video("stubPractice01", "Introduction", 0, 100),
+              video("stubPractice02", "Practice", 1, 120),
+              video("stubPractice03", "Wrap up", 2, 80)),
           EMPTY_PLAYLIST_ID,
           playlist(EMPTY_PLAYLIST_ID, "Stub Empty Playlist"));
 

@@ -25,6 +25,17 @@ class StubYouTubeClientTest {
   }
 
   @Test
+  void resolvesPracticeFixturePlaylistWithOrderedVideos() {
+    ResolvedPlaylist playlist = client.resolvePlaylist(StubYouTubeClient.PRACTICE_PLAYLIST_ID);
+
+    assertThat(playlist.playlistId()).isEqualTo(StubYouTubeClient.PRACTICE_PLAYLIST_ID);
+    assertThat(playlist.title()).isEqualTo("Stub Practice Playlist");
+    assertThat(playlist.videos()).hasSize(3);
+    assertThat(playlist.videos().get(0).title()).isEqualTo("Introduction");
+    assertThat(playlist.videos().get(2).position()).isEqualTo(2);
+  }
+
+  @Test
   void resolvesEmptyFixturePlaylist() {
     ResolvedPlaylist playlist = client.resolvePlaylist(StubYouTubeClient.EMPTY_PLAYLIST_ID);
 
