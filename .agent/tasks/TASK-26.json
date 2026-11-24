@@ -1,0 +1,23 @@
+{
+  "id": "TASK-26",
+  "title": "Document the sharing API",
+  "category": "docs",
+  "milestone": "M5",
+  "flows": ["FLOW-7"],
+  "description": "Add docs/api/sharing.md describing share endpoints, the token/visibility model, and the public read-only view, verifying each example against the running endpoints.",
+  "acceptanceCriteria": [
+    "docs/api/sharing.md documents every endpoint with method, path, request, and response examples",
+    "It explains the token model (>=128-bit random, stored hashed, returned once, revocable) and never shows a real token",
+    "It documents the public read-only view guarantees (no progress, no import, no owner data) and the 404-on-invalid behavior",
+    "It documents visibility semantics (private default; making private revokes links) and the shares table",
+    "Each documented example is verified against the running backend"
+  ],
+  "steps": [
+    { "step": 1, "description": "Draft", "details": "Write docs/api/sharing.md in the style of the existing API docs; use a fake token in examples.", "pass": false },
+    { "step": 2, "description": "Verify", "details": "curl each endpoint (create → open → revoke); correct drift.", "pass": false }
+  ],
+  "dependencies": ["TASK-24"],
+  "prerequisites": [],
+  "estimatedComplexity": "low",
+  "technicalNotes": ["Never paste a real share token into docs."]
+}

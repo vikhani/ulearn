@@ -1,0 +1,24 @@
+{
+  "id": "TASK-8",
+  "title": "FLOW-2 e2e: valid add, non-playlist rejected, duplicate",
+  "category": "e2e",
+  "milestone": "M2",
+  "flows": ["FLOW-2"],
+  "description": "Playwright spec covering FLOW-2's happy path and its key error paths against the running stack (stub YouTube profile).",
+  "acceptanceCriteria": [
+    "e2e/flow-2-add-course.spec.ts covers: empty state, add a fixture playlist, course appears in the list, detail shows ordered lessons, persists after reload",
+    "Error path: a non-playlist URL shows 'That isn't a YouTube playlist URL' and adds nothing",
+    "Error path: adding the same playlist again shows the duplicate message",
+    "Spec uses role/label selectors and no fixed timeouts",
+    "Full Playwright suite passes"
+  ],
+  "steps": [
+    { "step": 1, "description": "Write happy path", "details": "Sign in, assert empty state, add a fixture playlist URL, assert the course appears, open it, assert lessons ordered, reload and assert persistence.", "pass": false },
+    { "step": 2, "description": "Write error paths", "details": "Submit a single-video URL → assert the inline error; re-add the fixture playlist → assert the duplicate message.", "pass": false },
+    { "step": 3, "description": "Run full suite", "details": "Run all Playwright specs; all must pass.", "pass": false }
+  ],
+  "dependencies": ["TASK-7"],
+  "prerequisites": ["P-4", "P-8"],
+  "estimatedComplexity": "low",
+  "technicalNotes": ["Use the stub profile's fixture playlist URLs (P-8) so no live quota is consumed."]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "TASK-14",
+  "title": "FLOW-4 e2e: manual mark wins, clear restores automatic",
+  "category": "e2e",
+  "milestone": "M2",
+  "flows": ["FLOW-4"],
+  "description": "Playwright spec covering FLOW-4's happy path and one key error path against the running stack.",
+  "acceptanceCriteria": [
+    "e2e/flow-4-manual-progress.spec.ts covers: mark a lesson complete, it survives a heartbeat, clear it, and the lesson returns to its automatic state",
+    "Unavailable lesson: mark complete counts toward progress",
+    "Error path: a route-mocked 404 on the progress call shows a toast and leaves state unchanged",
+    "Spec uses role/label selectors and no fixed timeouts",
+    "Full Playwright suite passes"
+  ],
+  "steps": [
+    { "step": 1, "description": "Write happy path", "details": "Sign in, open a course, mark a lesson complete, drive a heartbeat, assert the mark holds, clear it, assert automatic state.", "pass": false },
+    { "step": 2, "description": "Write error path", "details": "Use page.route to return 404 for the PUT; assert the toast and unchanged lesson state.", "pass": false },
+    { "step": 3, "description": "Run full suite", "details": "Run all Playwright specs; all must pass.", "pass": false }
+  ],
+  "dependencies": ["TASK-13"],
+  "prerequisites": ["P-4", "P-8"],
+  "estimatedComplexity": "low",
+  "technicalNotes": []
+}

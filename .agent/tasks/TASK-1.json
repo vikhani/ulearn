@@ -1,0 +1,96 @@
+{
+  "id": "TASK-1",
+  "title": "Verify prerequisites and sandbox tooling",
+  "category": "setup",
+  "milestone": "M1",
+  "flows": [],
+  "description": "Re-verify every PREREQUISITES.md row inside the sandbox, confirm the backend and frontend can boot and be driven by agent-browser and Playwright, reconcile the dev-server topology with the real repo, and seed .agent/STRUCTURE.md from the real directories.",
+  "acceptanceCriteria": [
+    "Every user-owned required row in .agent/prd/PREREQUISITES.md passes its 'How to verify' check (P-1 YOUTUBE_API_KEY resolves a playlist via the YouTube Data API)",
+    "Every agent-owned row is `planned` and names an existing task that sets it up (P-2..P-6, P-8); P-7 is `deferred` and sets up no task this run",
+    ".env contains every env var name from the ledger; no real secret is written to any tracked file, log, or chat",
+    "Backend boots on :8080 against Postgres and GET /health returns 200; frontend dev server serves the shell on :5173",
+    "The dev-server topology is recorded and the harness command is reconciled with it (backend :8080, frontend :5173)",
+    "agent-browser opens the frontend shell with a clean console and saves .agent/screenshots/TASK-1-1.png",
+    "A trivial Playwright spec loads the frontend and passes against the running stack",
+    ".agent/STRUCTURE.md lists the real top-level directories, one short line each"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "description": "Read the ledger",
+      "details": "Open .agent/prd/PREREQUISITES.md. List every row with owner, tier, status, and verify command. Confirm no required row is `needed`.",
+      "pass": true
+    },
+    {
+      "step": 2,
+      "description": "Verify env var names",
+      "details": "Confirm .env contains DB_*, YOUTUBE_API_KEY, BOOTSTRAP_USERNAME, BOOTSTRAP_PASSWORD, CATALOG_FRESHNESS_THRESHOLD, PROGRESS_COMPLETION_THRESHOLD, VITE_API_BASE_URL. Add missing names with TODO_FILL_MANUALLY. Never print values.",
+      "pass": true
+    },
+    {
+      "step": 3,
+      "description": "Check P-1",
+      "details": "Read YOUTUBE_API_KEY from .env and call the YouTube Data API for a known playlist (e.g. PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf); expect a 200 playlistListResponse. Do not echo the key.",
+      "pass": true
+    },
+    {
+      "step": 4,
+      "description": "Check runtime (P-2)",
+      "details": "Run java -version (21+), node -v (22+), docker info. Fail loudly with the missing tool if absent.",
+      "pass": true
+    },
+    {
+      "step": 5,
+      "description": "Start Postgres (P-3)",
+      "details": "Run `docker compose up -d db` and wait for it to be healthy (`docker compose ps`).",
+      "pass": true
+    },
+    {
+      "step": 6,
+      "description": "Boot the backend",
+      "details": "Run `cd backend && ./gradlew bootRun` in the background with .env loaded; wait for :8080 and GET /health to return 200. Authenticate as the bootstrap user against GET /api/account (P-4).",
+      "pass": true
+    },
+    {
+      "step": 7,
+      "description": "Boot the frontend",
+      "details": "Run `cd frontend && VITE_API_BASE_URL=http://localhost:8080 npm run dev` in the background; confirm it serves on :5173.",
+      "pass": true
+    },
+    {
+      "step": 8,
+      "description": "Reconcile topology",
+      "details": "Record the real topology (backend :8080, frontend :5173, VITE_API_BASE_URL) and update .agent/PROMPT.md and playwright.config.ts baseURL so the harness points at the frontend origin. Note any external-proxy decision in .agent/STRUCTURE.md.",
+      "pass": true
+    },
+    {
+      "step": 9,
+      "description": "Verify agent-browser",
+      "details": "Open http://localhost:5173, check the console is clean, and save .agent/screenshots/TASK-1-1.png.",
+      "pass": true
+    },
+    {
+      "step": 10,
+      "description": "Verify Playwright",
+      "details": "Install Chromium (P-5) and run a trivial spec that loads the frontend; it must pass.",
+      "pass": true
+    },
+    {
+      "step": 11,
+      "description": "Seed STRUCTURE.md",
+      "details": "Replace the template in .agent/STRUCTURE.md with the real top-level directories (backend, frontend, scripts, docs, openspec, .github) and one short line each; include the new frontend feature/shared/ui layout once TASK-2 creates it.",
+      "pass": true
+    }
+  ],
+  "dependencies": [],
+  "prerequisites": [
+    "P-1"
+  ],
+  "estimatedComplexity": "medium",
+  "technicalNotes": [
+    "Gates all implementation: if no smoke option can open the app for environmental reasons, output BLOCKED.",
+    "Secrets stay local; never commit or copy them into PRD, task files, logs, or chat.",
+    "The frontend is not served by the backend; an origin mismatch with the harness is expected and resolved in step 8."
+  ]
+}

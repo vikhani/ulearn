@@ -1,0 +1,23 @@
+{
+  "id": "TASK-5",
+  "title": "FLOW-1 e2e: valid login, wrong password, reload, logout",
+  "category": "e2e",
+  "milestone": "M1",
+  "flows": ["FLOW-1"],
+  "description": "Playwright spec covering FLOW-1's happy path and its key error path against the running stack.",
+  "acceptanceCriteria": [
+    "e2e/flow-1-auth.spec.ts covers: redirect to /login, valid sign in lands on /courses, reload keeps the session, sign out returns to /login",
+    "Error path: wrong password shows the inline error and does not navigate",
+    "Spec uses role/label selectors and no fixed timeouts",
+    "Full Playwright suite passes"
+  ],
+  "steps": [
+    { "step": 1, "description": "Write happy path", "details": "Open a protected route signed out → assert /login; sign in as the bootstrap user → assert /courses; reload → assert still signed in; sign out → assert /login.", "pass": false },
+    { "step": 2, "description": "Write error path", "details": "Submit a wrong password → assert the inline 'Invalid username or password' and that the URL is still /login.", "pass": false },
+    { "step": 3, "description": "Run full suite", "details": "Run all Playwright specs; all must pass.", "pass": false }
+  ],
+  "dependencies": ["TASK-4"],
+  "prerequisites": ["P-4"],
+  "estimatedComplexity": "low",
+  "technicalNotes": ["Read bootstrap credentials from env, never hard-code them in the spec."]
+}

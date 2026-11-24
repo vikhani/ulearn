@@ -1,0 +1,24 @@
+{
+  "id": "TASK-18",
+  "title": "Document the plans and goals API",
+  "category": "docs",
+  "milestone": "M3",
+  "flows": ["FLOW-5"],
+  "description": "Add docs/api/plans.md describing the goals and study-plans endpoints, the derived-pace and status rules, and the data model, verifying each example against the running endpoints.",
+  "acceptanceCriteria": [
+    "docs/api/plans.md documents every endpoint with method, path, request, and response examples",
+    "It states the one-goal/one-plan-per-course rule and the validation rules (past date, percent 0-100, target before start)",
+    "It defines derived pace and the on-track / ahead / behind / completed statuses with a worked example",
+    "It documents the goals/study_plans tables and links to the PRD conventions",
+    "Each documented example is verified against the running backend"
+  ],
+  "steps": [
+    { "step": 1, "description": "Draft", "details": "Write docs/api/plans.md following the style of docs/api/catalog.md and docs/api/progress.md.", "pass": false },
+    { "step": 2, "description": "Verify", "details": "curl each endpoint with the bootstrap credentials; correct any drift between docs and behavior.", "pass": false },
+    { "step": 3, "description": "Cross-link", "details": "Link from docs/development.md if it lists the API docs, and reference the error envelope.", "pass": false }
+  ],
+  "dependencies": ["TASK-16"],
+  "prerequisites": [],
+  "estimatedComplexity": "low",
+  "technicalNotes": ["Never include credentials; reference the bootstrap user by variable name only."]
+}
