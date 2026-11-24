@@ -54,6 +54,9 @@ the Spring backend on `:8080`, and the Vite frontend on `:5173`. The frontend is
 from the API; the browser talks to it through `VITE_API_BASE_URL` (default `http://localhost:8080`).
 Playwright and the agent harness point at the frontend origin (`http://localhost:5173`).
 
+`SPRING_PROFILES_ACTIVE=stub npm run dev` starts the backend on the stub YouTube fixtures documented
+in `docs/api/catalog.md`; course-flow Playwright specs expect that profile so they run without quota.
+
 ## Docker
 
 `docker compose up --build` starts three services:

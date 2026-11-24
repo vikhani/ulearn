@@ -1,5 +1,7 @@
 import { Navigate, type RouteObject } from 'react-router-dom'
 import { LoginPage } from '@/features/auth/LoginPage'
+import { CourseDetailPage } from '@/features/courses/CourseDetailPage'
+import { CourseListPage } from '@/features/courses/CourseListPage'
 import { RequireAuth } from '@/shared/auth/RequireAuth'
 import { AppLayout } from '@/shared/layout/AppLayout'
 import { RouteErrorPage } from '@/shared/layout/ErrorBoundary'
@@ -22,7 +24,8 @@ export const routes: RouteObject[] = [
     errorElement: <RouteErrorPage />,
     children: [
       { index: true, element: <Navigate to="/courses" replace /> },
-      { path: 'courses', element: <PlaceholderPage title="Courses" /> },
+      { path: 'courses', element: <CourseListPage /> },
+      { path: 'courses/:id', element: <CourseDetailPage /> },
       {
         path: 'compilations',
         element: <PlaceholderPage title="Compilations" />,

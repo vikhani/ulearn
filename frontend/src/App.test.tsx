@@ -1,14 +1,19 @@
+import { QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { clearAuth, setAuth } from '@/shared/auth/store'
+import { jsonResponse } from '@/test/courses'
+import { createTestQueryClient } from '@/test/providers'
 
 function renderAt(path: string) {
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <App />
-    </MemoryRouter>,
+    <QueryClientProvider client={createTestQueryClient()}>
+      <MemoryRouter initialEntries={[path]}>
+        <App />
+      </MemoryRouter>
+    </QueryClientProvider>,
   )
 }
 
@@ -16,6 +21,11 @@ describe('App shell', () => {
   beforeEach(() => {
     clearAuth()
     setAuth('admin', 'secret')
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse([])))
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
   })
 
   it('renders the top navigation on the courses route', () => {

@@ -2,13 +2,22 @@
 
 `Current Status`
 =================
-**Last Updated:** 2026-11-24 21:05
-**Tasks Completed:** 5
-**Current Task:** TASK-5 Complete
+**Last Updated:** 2026-11-24 21:20
+**Tasks Completed:** 6
+**Current Task:** TASK-6 Complete
 
 ----------------------------------------------
 
 ## Session Log
+
+### 2026-11-24 — TASK-6: Courses list, add-by-URL, and course detail
+
+- Added a Spring `stub` profile: `StubYouTubeClient` serves fixture playlists (`PLstubStudy01`, `PLstubEmpty01`, `PLstubMissing1` → 422, `PLstubBusy01` → 503) and replaces the real client, so e2e and smoke runs are deterministic and quota-free. `SPRING_PROFILES_ACTIVE=stub npm run dev` boots the full stack; `application-stub.properties` supplies a dummy key. P-8 verified (`201` from a fixture URL) and P-4 re-verified (`/api/account` 200).
+- Added the courses feature: typed TanStack Query hooks (`useCourses`, `useCourse`, `useAddCourse`), the list page with loading/empty/error states, the add dialog (react-hook-form + zod URL rule, inline 400/409/422 mapping, 503 toast with the input preserved), and the detail page with ordered lessons, durations, availability, last-synced metadata, and a 404 not-found state.
+- Added `/courses` and `/courses/:id` under the auth guard, moved `App.test` onto a query provider, and added `src/test/providers.tsx`/`src/test/courses.ts` helpers.
+- Added `tests/flow-2-courses.spec.ts` (happy path: add fixture playlist, open detail, console clean) with `tests/support/session.ts` and `tests/support/courses.ts` (fixture cleanup through the API).
+- 75 Vitest tests pass (98.3% statements); Playwright suite (4 specs) passes against the stub backend; backend `./gradlew build` passes; oxlint, prettier, and `tsc` are clean.
+- Screenshot: `.agent/screenshots/TASK-6-1.png` (course detail with three ordered stub lessons).
 
 ### 2026-11-24 — TASK-5: FLOW-1 e2e (happy path and wrong password)
 

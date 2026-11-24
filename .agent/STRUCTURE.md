@@ -8,7 +8,7 @@ backend/              Spring Boot API (Gradle, Java 21, Postgres + Flyway)
 frontend/             React 19 + TypeScript SPA (Vite)
   src/app/            Route declarations and app wiring
   src/components/ui/  shadcn/ui primitives
-  src/features/      Feature pages (auth)
+  src/features/      Feature pages (auth, courses)
   src/lib/            Shared frontend helpers
   src/shared/api/     Typed API client and error mapping
   src/shared/auth/    Session auth store

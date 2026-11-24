@@ -151,3 +151,18 @@ the same playlist. The same snapshot is shared by every Course that references i
 | --- | --- |
 | `YOUTUBE_API_KEY` | Server-side YouTube Data API key (required) |
 | `CATALOG_FRESHNESS_THRESHOLD` | ISO-8601 duration before a snapshot is stale (default `PT168H`) |
+
+## Stub profile for automated runs
+
+Starting the backend with `SPRING_PROFILES_ACTIVE=stub` replaces the YouTube client with fixture
+playlists, so frontend tests and smoke runs never call YouTube and never spend quota:
+
+| Fixture playlist id | Outcome |
+| --- | --- |
+| `PLstubStudy01` | Three ordered lessons; URL `https://www.youtube.com/playlist?list=PLstubStudy01` |
+| `PLstubEmpty01` | Empty playlist; URL `https://www.youtube.com/playlist?list=PLstubEmpty01` |
+| `PLstubMissing1` | `422` (playlist unavailable); URL `https://www.youtube.com/playlist?list=PLstubMissing1` |
+| `PLstubBusy01` | `503` (YouTube busy); URL `https://www.youtube.com/playlist?list=PLstubBusy01` |
+
+The profile only substitutes the client; a dummy `YOUTUBE_API_KEY` is enough, so
+`SPRING_PROFILES_ACTIVE=stub npm run dev` boots the full stack for deterministic e2e runs.
