@@ -2,13 +2,21 @@
 
 `Current Status`
 =================
-**Last Updated:** 2026-11-24 20:57
-**Tasks Completed:** 3
-**Current Task:** TASK-3 Complete
+**Last Updated:** 2026-11-24 21:00
+**Tasks Completed:** 4
+**Current Task:** TASK-4 Complete
 
 ----------------------------------------------
 
 ## Session Log
+
+### 2026-11-24 — TASK-4: Wire FLOW-1 end to end (no mocks)
+
+- Verification slice: audited the FLOW-1 path (auth store, RequireAuth, LoginPage, AccountMenu, router) and found no mocked fetch, hard-coded identity, or TODO stub in production code; all `admin`/`change-me` references live only in tests.
+- agent-browser walk against the real backend: `/plans` while signed out redirected to `/login` and, after signing in as the bootstrap user, restored `/plans` (intended path preserved); reload kept the session; sign out cleared `sessionStorage` and blocked protected routes. Console and page errors clean.
+- Error states confirmed: wrong password shows inline "Invalid username or password"; an aborted `/api/account` request shows the toast "Couldn't sign in. Try again."
+- Full frontend suite (48 Vitest, 98% statements), Playwright (auth + smoke), oxlint, prettier, and `tsc` all pass. No code changes were needed.
+- Screenshots: `.agent/screenshots/TASK-4-1.png` … `TASK-4-6.png` (redirect, signed in at intended path, reload, sign out, 401 inline, network toast).
 
 ### 2026-11-24 — TASK-3: Sign in, guard, session persistence, sign out
 
