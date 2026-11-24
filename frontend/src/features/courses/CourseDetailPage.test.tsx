@@ -19,6 +19,10 @@ vi.mock('@/features/progress/youtube', () => ({
   createYouTubePlayer: vi.fn(),
 }))
 
+const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }))
+
+vi.mock('sonner', () => ({ toast: { error: toastError } }))
+
 const createPlayerMock = vi.mocked(createYouTubePlayer)
 const fetchMock = vi.fn()
 
@@ -42,6 +46,7 @@ describe('CourseDetailPage', () => {
   beforeEach(() => {
     fetchMock.mockReset()
     createPlayerMock.mockReset()
+    toastError.mockReset()
     vi.stubGlobal('fetch', fetchMock)
   })
 
@@ -299,5 +304,261 @@ describe('CourseDetailPage', () => {
       screen.getByRole('list', { name: 'Lessons' }),
     ).getAllByRole('listitem')[0]
     expect(within(firstRow).getByText('Complete')).toBeInTheDocument()
+  })
+
+  it('offers manual actions that match each lesson state', async () => {
+    const course = courseFixture({
+      lessons: [
+        lessonFixture(),
+        lessonFixture({ id: 'l2', position: 1, title: 'Second lesson' }),
+        lessonFixture({
+          id: 'l3',
+          position: 2,
+          title: 'Third lesson',
+          available: false,
+        }),
+      ],
+    })
+    mockApi(
+      course,
+      courseProgressFixture({
+        completedLessons: 1,
+        progressPercent: 33.3,
+        lessons: [
+          lessonProgressFixture({
+            lessonId: 'l1',
+            completed: true,
+            state: 'COMPLETE',
+          }),
+          lessonProgressFixture({ lessonId: 'l2' }),
+          lessonProgressFixture({
+            lessonId: 'l3',
+            completed: true,
+            state: 'COMPLETE',
+            manualOverride: true,
+          }),
+        ],
+      }),
+    )
+    renderDetail()
+
+    await screen.findByRole('heading', { name: 'Stub Study Playlist' })
+    const rows = within(
+      screen.getByRole('list', { name: 'Lessons' }),
+    ).getAllByRole('listitem')
+
+    expect(
+      within(rows[0]).getByRole('button', {
+        name: 'Mark not complete: First lesson',
+      }),
+    ).toBeEnabled()
+    expect(
+      within(rows[0]).queryByRole('button', {
+        name: 'Mark complete: First lesson',
+      }),
+    ).not.toBeInTheDocument()
+    expect(
+      within(rows[0]).queryByRole('button', { name: /^Clear manual mark:/ }),
+    ).not.toBeInTheDocument()
+
+    expect(
+      within(rows[1]).getByRole('button', {
+        name: 'Mark complete: Second lesson',
+      }),
+    ).toBeEnabled()
+    expect(
+      within(rows[1]).queryByRole('button', { name: /^Clear manual mark:/ }),
+    ).not.toBeInTheDocument()
+
+    expect(
+      within(rows[2]).getByRole('button', {
+        name: 'Mark not complete: Third lesson',
+      }),
+    ).toBeEnabled()
+    expect(
+      within(rows[2]).getByRole('button', {
+        name: 'Clear manual mark: Third lesson',
+      }),
+    ).toBeEnabled()
+  })
+
+  it('marks an unavailable lesson complete and counts it toward course progress', async () => {
+    const user = userEvent.setup()
+    const course = courseFixture({
+      lessons: [
+        lessonFixture(),
+        lessonFixture({ id: 'l2', position: 1, title: 'Second lesson' }),
+        lessonFixture({
+          id: 'l3',
+          position: 2,
+          title: 'Third lesson',
+          available: false,
+        }),
+      ],
+    })
+    let marked = false
+    fetchMock.mockImplementation(
+      (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (init?.method === 'PUT') {
+          expect(url).toContain('/api/courses/c1/lessons/l3/progress')
+          expect(init.body).toBe(JSON.stringify({ completed: true }))
+          marked = true
+          return Promise.resolve(
+            jsonResponse(
+              lessonProgressFixture({
+                lessonId: 'l3',
+                completed: true,
+                state: 'COMPLETE',
+                manualOverride: true,
+              }),
+            ),
+          )
+        }
+        if (url.endsWith('/progress')) {
+          return Promise.resolve(
+            jsonResponse(
+              courseProgressFixture({
+                completedLessons: marked ? 1 : 0,
+                progressPercent: marked ? 33.3 : 0,
+                lessons: [
+                  lessonProgressFixture({ lessonId: 'l1' }),
+                  lessonProgressFixture({ lessonId: 'l2' }),
+                  lessonProgressFixture({
+                    lessonId: 'l3',
+                    completed: marked,
+                    state: marked ? 'COMPLETE' : 'IN_PROGRESS',
+                    manualOverride: marked,
+                  }),
+                ],
+              }),
+            ),
+          )
+        }
+        return Promise.resolve(jsonResponse(course))
+      },
+    )
+    renderDetail()
+
+    await screen.findByRole('heading', { name: 'Stub Study Playlist' })
+    expect(screen.getByText('0/3 complete · 0%')).toBeInTheDocument()
+
+    await user.click(
+      screen.getByRole('button', { name: 'Mark complete: Third lesson' }),
+    )
+
+    expect(await screen.findByText('1/3 complete · 33%')).toBeInTheDocument()
+    expect(marked).toBe(true)
+    const thirdRow = within(
+      screen.getByRole('list', { name: 'Lessons' }),
+    ).getAllByRole('listitem')[2]
+    expect(within(thirdRow).getByText('Complete')).toBeInTheDocument()
+    expect(
+      within(thirdRow).getByRole('button', {
+        name: 'Clear manual mark: Third lesson',
+      }),
+    ).toBeEnabled()
+  })
+
+  it('clears a manual mark and restores automatic state', async () => {
+    const user = userEvent.setup()
+    const course = courseFixture()
+    let cleared = false
+    const lessonsFor = () => [
+      lessonProgressFixture({
+        lessonId: 'l1',
+        completed: !cleared,
+        state: cleared ? 'IN_PROGRESS' : 'COMPLETE',
+        manualOverride: !cleared,
+      }),
+      lessonProgressFixture({ lessonId: 'l2' }),
+      lessonProgressFixture({ lessonId: 'l3' }),
+    ]
+    fetchMock.mockImplementation(
+      (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (init?.method === 'DELETE') {
+          expect(url).toContain('/api/courses/c1/lessons/l1/progress')
+          cleared = true
+          return Promise.resolve(
+            jsonResponse(lessonProgressFixture({ lessonId: 'l1' })),
+          )
+        }
+        if (url.endsWith('/progress')) {
+          return Promise.resolve(
+            jsonResponse(
+              courseProgressFixture({
+                completedLessons: cleared ? 0 : 1,
+                progressPercent: cleared ? 0 : 33.3,
+                lessons: lessonsFor(),
+              }),
+            ),
+          )
+        }
+        return Promise.resolve(jsonResponse(course))
+      },
+    )
+    renderDetail()
+
+    await screen.findByRole('heading', { name: 'Stub Study Playlist' })
+    expect(screen.getByText('1/3 complete · 33%')).toBeInTheDocument()
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Clear manual mark: First lesson',
+      }),
+    )
+
+    expect(await screen.findByText('0/3 complete · 0%')).toBeInTheDocument()
+    expect(cleared).toBe(true)
+    const firstRow = within(
+      screen.getByRole('list', { name: 'Lessons' }),
+    ).getAllByRole('listitem')[0]
+    expect(within(firstRow).getByText('In progress')).toBeInTheDocument()
+    expect(
+      within(firstRow).queryByRole('button', { name: /^Clear manual mark:/ }),
+    ).not.toBeInTheDocument()
+    expect(
+      within(firstRow).getByRole('button', {
+        name: 'Mark complete: First lesson',
+      }),
+    ).toBeEnabled()
+  })
+
+  it('shows a toast and keeps the row unchanged when the lesson is gone', async () => {
+    const user = userEvent.setup()
+    fetchMock.mockImplementation(
+      (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (init?.method === 'PUT')
+          return Promise.resolve(problemResponse(404, 'Lesson not found'))
+        if (url.endsWith('/progress'))
+          return Promise.resolve(jsonResponse(courseProgressFixture()))
+        return Promise.resolve(jsonResponse(courseFixture()))
+      },
+    )
+    renderDetail()
+
+    await screen.findByRole('heading', { name: 'Stub Study Playlist' })
+    await user.click(
+      screen.getByRole('button', { name: 'Mark complete: Second lesson' }),
+    )
+
+    await waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith(
+        'This lesson is no longer in the course.',
+        { description: 'Second lesson' },
+      ),
+    )
+    expect(screen.getByText('0/3 complete · 0%')).toBeInTheDocument()
+    const secondRow = within(
+      screen.getByRole('list', { name: 'Lessons' }),
+    ).getAllByRole('listitem')[1]
+    expect(within(secondRow).getByText('In progress')).toBeInTheDocument()
+    expect(
+      within(secondRow).getByRole('button', {
+        name: 'Mark complete: Second lesson',
+      }),
+    ).toBeEnabled()
   })
 })

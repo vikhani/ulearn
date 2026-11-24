@@ -2,13 +2,24 @@
 
 `Current Status`
 =================
-**Last Updated:** 2026-11-25 00:20
-**Tasks Completed:** 11
-**Current Task:** TASK-11 Complete
+**Last Updated:** 2026-11-25 00:45
+**Tasks Completed:** 12
+**Current Task:** TASK-12 Complete
 
 ----------------------------------------------
 
 ## Session Log
+
+### 2026-11-25 — TASK-12: Manual lesson mark and clear, including unavailable lessons
+
+- Extended `src/features/progress/api.ts` with `useMarkLesson` (PUT `{completed}`) and `useClearLessonMark` (DELETE). Both write the server's returned lesson into the cached course progress (recomputing completed/total, percent, and completion), then invalidate the progress query so the server stays authoritative.
+- Added `LessonActions`, an always-visible action group per lesson row: "Mark complete" when not complete, "Mark not complete" when complete, and "Clear manual mark" only when a manual override exists; buttons disable while a write is pending. Unavailable lessons get the same actions (their only completion path), and the row still shows "Unavailable — mark complete manually".
+- 404 from a write shows a sonner toast ("This lesson is no longer in the course.") and leaves the row state and progress untouched; other failures show a retry toast. The row stays interactive.
+- Tests: hook tests assert PUT/DELETE verbs, payload, cache rewriting, and invalidation; RTL tests cover the per-state action sets, marking an unavailable lesson (0/3 → 1/3 · 33%), clearing a manual mark back to automatic, and the 404 toast leaving UI unchanged.
+- Added `tests/flow-4-manual-progress.spec.ts` (minimal happy path): mark complete → 1/3, reload persists, clear → 0/3, console clean. Fixed an affected selector in `tests/flow-3-study.spec.ts` (title button now needs `exact` so the new action labels don't collide).
+- Verification: full Playwright suite (9 tests) passes; 107 Vitest tests pass (97.65% statements); backend `./gradlew test` passes; oxlint, prettier, and `tsc` clean.
+- agent-browser smoke: set the study fixture's third lesson `available = false` in the DB, marked it complete from the row action — badge flipped to Complete, summary to 1/3 · 33%, `manualOverride: true` via the API — then cleared it back to 0/3 and confirmed persistence after reload. Console clean.
+- Screenshot: `.agent/screenshots/TASK-12-1.png` (unavailable lesson manually completed, 1/3 · 33%, action group).
 
 ### 2026-11-25 — TASK-11: FLOW-3 e2e (play to completion, progress persists)
 

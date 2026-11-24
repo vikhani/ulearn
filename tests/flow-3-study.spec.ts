@@ -57,7 +57,9 @@ async function openCourse(page: Page, course: SeededCourse) {
 
 async function selectLesson(page: Page, course: SeededCourse) {
   const target = await firstIncompleteLesson(page, course)
-  await target.row.getByRole('button', { name: target.lesson.title }).click()
+  await target.row
+    .getByRole('button', { name: target.lesson.title, exact: true })
+    .click()
   await page.waitForFunction(() => window.__youtubeStub?.players === 1)
   return target
 }

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { CourseProgressPanel } from '@/features/progress/CourseProgressPanel'
+import { LessonActions } from '@/features/progress/LessonActions'
 import { LessonPlayer } from '@/features/progress/LessonPlayer'
 import { useCourseProgress, useHeartbeat } from '@/features/progress/api'
 import type { LessonProgress } from '@/features/progress/types'
@@ -110,6 +111,7 @@ export function CourseDetailPage() {
             {lessons.map((lesson) => (
               <LessonRow
                 key={lesson.id}
+                courseId={course.data.id}
                 lesson={lesson}
                 progress={progressByLesson.get(lesson.id)}
                 selected={lesson.id === selectedLessonId}
@@ -124,13 +126,20 @@ export function CourseDetailPage() {
 }
 
 type LessonRowProps = {
+  courseId: string
   lesson: Lesson
   progress: LessonProgress | undefined
   selected: boolean
   onSelect: (lessonId: string) => void
 }
 
-function LessonRow({ lesson, progress, selected, onSelect }: LessonRowProps) {
+function LessonRow({
+  courseId,
+  lesson,
+  progress,
+  selected,
+  onSelect,
+}: LessonRowProps) {
   return (
     <li className="flex items-center gap-3 px-5 py-3">
       <span className="w-6 text-sm tabular-nums text-muted-foreground">
@@ -161,6 +170,12 @@ function LessonRow({ lesson, progress, selected, onSelect }: LessonRowProps) {
         )}
       </div>
       <LessonStateBadge completed={progress?.completed ?? false} />
+      <LessonActions
+        courseId={courseId}
+        lessonId={lesson.id}
+        lessonTitle={lesson.title}
+        progress={progress}
+      />
       <span className="text-sm tabular-nums text-muted-foreground">
         {formatDuration(lesson.durationSeconds)}
       </span>
