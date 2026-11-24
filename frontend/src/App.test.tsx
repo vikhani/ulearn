@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import App from './App'
+import { clearAuth, setAuth } from '@/shared/auth/store'
 
 function renderAt(path: string) {
   return render(
@@ -12,6 +13,11 @@ function renderAt(path: string) {
 }
 
 describe('App shell', () => {
+  beforeEach(() => {
+    clearAuth()
+    setAuth('admin', 'secret')
+  })
+
   it('renders the top navigation on the courses route', () => {
     renderAt('/courses')
 
@@ -36,5 +42,13 @@ describe('App shell', () => {
     expect(
       screen.getByRole('link', { name: 'Back to courses' }),
     ).toBeInTheDocument()
+  })
+
+  it('redirects a signed-out visitor to the login page', () => {
+    clearAuth()
+
+    renderAt('/courses')
+
+    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
   })
 })

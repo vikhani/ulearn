@@ -2,13 +2,22 @@
 
 `Current Status`
 =================
-**Last Updated:** 2026-11-24 20:19
-**Tasks Completed:** 2
-**Current Task:** TASK-2 Complete
+**Last Updated:** 2026-11-24 20:57
+**Tasks Completed:** 3
+**Current Task:** TASK-3 Complete
 
 ----------------------------------------------
 
 ## Session Log
+
+### 2026-11-24 — TASK-3: Sign in, guard, session persistence, sign out
+
+- Extended the auth store with `signIn` (verifies `GET /api/account` with Basic), `restore`, and `signOut`; credentials live in sessionStorage only.
+- Added `RequireAuth` around the app shell, preserving the intended path; added `LoginPage` with react-hook-form + zod, inline 401 error, network toast, and a pending spinner.
+- Added the header account menu with the signed-in username and sign out.
+- Enabled CORS for `/api/**` from `CORS_ALLOWED_ORIGINS` (default `http://localhost:5173`) so the SPA can call the separately hosted API.
+- 48 Vitest tests pass (98% statements), backend `test`/Checkstyle/Spotless pass, frontend build passes, and Playwright auth + smoke specs pass.
+- Screenshot: `.agent/screenshots/TASK-3-1.png` (signed in as bootstrap user).
 
 ### 2026-11-24 — TASK-2: Frontend foundation
 

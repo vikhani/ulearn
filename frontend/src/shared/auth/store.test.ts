@@ -107,3 +107,109 @@ describe('auth store', () => {
     expect(store.getAuth()).toBeNull()
   })
 })
+
+describe('auth session lifecycle', () => {
+  beforeEach(() => {
+    sessionStorage.clear()
+    vi.resetModules()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('signs in through GET /api/account and stores the identity', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ id: 'user-1', username: 'admin' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const store = await loadStore()
+
+    const auth = await store.signIn('admin', 'secret')
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('/api/account')
+    expect(new Headers(init.headers).get('Authorization')).toBe(
+      `Basic ${btoa('admin:secret')}`,
+    )
+    expect(auth).toEqual({
+      id: 'user-1',
+      username: 'admin',
+      header: `Basic ${btoa('admin:secret')}`,
+    })
+    expect(store.getAuth()).toEqual(auth)
+    expect(JSON.parse(sessionStorage.getItem(STORAGE_KEY)!)).toEqual(auth)
+  })
+
+  it('rejects invalid credentials without storing them', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response(null, { status: 401 })),
+    )
+    const store = await loadStore()
+
+    await expect(store.signIn('admin', 'wrong')).rejects.toBeInstanceOf(
+      store.InvalidCredentialsError,
+    )
+    expect(store.getAuth()).toBeNull()
+    expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull()
+  })
+
+  it('surfaces unexpected account failures and bad responses', async () => {
+    const store = await loadStore()
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response(null, { status: 500 })),
+    )
+    await expect(store.signIn('admin', 'secret')).rejects.toBeInstanceOf(
+      store.AuthRequestError,
+    )
+
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response('{"unexpected":true}', { status: 200 }),
+        ),
+    )
+    await expect(store.signIn('admin', 'secret')).rejects.toBeInstanceOf(
+      store.AuthRequestError,
+    )
+  })
+
+  it('propagates network failures from the account request', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')))
+    const store = await loadStore()
+
+    await expect(store.signIn('admin', 'secret')).rejects.toThrow('offline')
+    expect(store.getAuth()).toBeNull()
+  })
+
+  it('restores a persisted session and signs out', async () => {
+    sessionStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ id: 'user-1', username: 'admin', header: 'Basic abc' }),
+    )
+    const store = await loadStore()
+
+    expect(store.restore()).toEqual({
+      id: 'user-1',
+      username: 'admin',
+      header: 'Basic abc',
+    })
+    expect(store.getAuth()).not.toBeNull()
+
+    store.signOut()
+
+    expect(store.getAuth()).toBeNull()
+    expect(store.getAuthHeader()).toBeNull()
+    expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull()
+  })
+})

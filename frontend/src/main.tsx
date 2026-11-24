@@ -6,6 +6,9 @@ import App from './App.tsx'
 import { Toaster } from './components/ui/toast.tsx'
 import './index.css'
 import { ErrorBoundary } from './shared/layout/ErrorBoundary.tsx'
+import { restore } from './shared/auth/store.ts'
+
+restore()
 
 const queryClient = new QueryClient({
   defaultOptions: {

@@ -1,9 +1,33 @@
+import { API_BASE_URL } from '@/shared/api/base'
+
 export type StoredAuth = {
+  id?: string
   username: string
   header: string
 }
 
+export type AccountIdentity = {
+  id: string
+  username: string
+}
+
 export const AUTH_STORAGE_KEY = 'ulearn.auth'
+
+/** The credentials were rejected by the account endpoint. */
+export class InvalidCredentialsError extends Error {
+  constructor() {
+    super('Invalid username or password')
+    this.name = 'InvalidCredentialsError'
+  }
+}
+
+/** The account endpoint failed for a reason other than bad credentials. */
+export class AuthRequestError extends Error {
+  constructor(message = 'Could not sign in') {
+    super(message)
+    this.name = 'AuthRequestError'
+  }
+}
 
 let current: StoredAuth | null = null
 
@@ -15,6 +39,17 @@ export function encodeBasicAuth(username: string, password: string): string {
     binary += String.fromCharCode(byte)
   }
   return `Basic ${btoa(binary)}`
+}
+
+function isAccountIdentity(value: unknown): value is AccountIdentity {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'id' in value &&
+    'username' in value &&
+    typeof value.id === 'string' &&
+    typeof value.username === 'string'
+  )
 }
 
 function readStoredAuth(): StoredAuth | null {
@@ -30,12 +65,23 @@ function readStoredAuth(): StoredAuth | null {
       typeof parsed.username === 'string' &&
       typeof parsed.header === 'string'
     ) {
-      return { username: parsed.username, header: parsed.header }
+      const auth: StoredAuth = {
+        username: parsed.username,
+        header: parsed.header,
+      }
+      if ('id' in parsed && typeof parsed.id === 'string') auth.id = parsed.id
+      return auth
     }
   } catch {
     // An unavailable or corrupted store simply means "signed out".
   }
   return null
+}
+
+/** Rehydrates the session from sessionStorage; call once when the app boots. */
+export function restore(): StoredAuth | null {
+  current = readStoredAuth()
+  return current
 }
 
 export function getAuth(): StoredAuth | null {
@@ -48,8 +94,16 @@ export function getAuthHeader(): string | null {
 }
 
 /** Stores Basic credentials for the current tab session. */
-export function setAuth(username: string, password: string): StoredAuth {
-  const auth = { username, header: encodeBasicAuth(username, password) }
+export function setAuth(
+  username: string,
+  password: string,
+  id?: string,
+): StoredAuth {
+  const auth: StoredAuth = {
+    username,
+    header: encodeBasicAuth(username, password),
+  }
+  if (id) auth.id = id
   current = auth
   try {
     sessionStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(auth))
@@ -59,6 +113,31 @@ export function setAuth(username: string, password: string): StoredAuth {
   return auth
 }
 
+/** Verifies credentials against the account endpoint, then stores them. */
+export async function signIn(
+  username: string,
+  password: string,
+): Promise<StoredAuth> {
+  const response = await fetch(`${API_BASE_URL}/api/account`, {
+    headers: {
+      Accept: 'application/json',
+      Authorization: encodeBasicAuth(username, password),
+    },
+  })
+
+  if (response.status === 401) throw new InvalidCredentialsError()
+  if (!response.ok) {
+    throw new AuthRequestError(`Sign in failed with status ${response.status}`)
+  }
+
+  const body: unknown = await response.json()
+  if (!isAccountIdentity(body)) {
+    throw new AuthRequestError('Unexpected account response')
+  }
+
+  return setAuth(username, password, body.id)
+}
+
 export function clearAuth(): void {
   current = null
   try {
@@ -66,4 +145,8 @@ export function clearAuth(): void {
   } catch {
     // Nothing to clear when storage is unavailable.
   }
+}
+
+export function signOut(): void {
+  clearAuth()
 }

@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '@/shared/api/base'
 import { getAuthHeader } from '@/shared/auth/store'
 
 export type ProblemDetails = {
@@ -45,8 +46,6 @@ export type RequestOptions = {
   signal?: AbortSignal
 }
 
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '')
-
 async function request<T>(
   path: string,
   method: string,
@@ -62,7 +61,7 @@ async function request<T>(
     body = JSON.stringify(options.body)
   }
 
-  const response = await fetch(`${BASE_URL}${path}`, {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
     method,
     headers,
     body,

@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { cn } from '@/lib/utils'
+import { AccountMenu } from '@/shared/layout/AccountMenu'
 
 const NAV_ITEMS = [
   { to: '/courses', label: 'Courses' },
@@ -40,6 +41,7 @@ export function AppLayout() {
               </li>
             ))}
           </ul>
+          <AccountMenu />
         </nav>
       </header>
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
