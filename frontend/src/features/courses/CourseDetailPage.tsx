@@ -1,14 +1,24 @@
+import { ExternalLink } from 'lucide-react'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import { CourseProgressPanel } from '@/features/progress/CourseProgressPanel'
+import { LessonPlayer } from '@/features/progress/LessonPlayer'
+import { useCourseProgress, useHeartbeat } from '@/features/progress/api'
+import type { LessonProgress } from '@/features/progress/types'
 import { ApiError } from '@/shared/api/client'
+import { cn } from '@/lib/utils'
 import { useCourse } from './api'
 import { formatDate, formatDuration } from './format'
 import type { Lesson } from './types'
 
-/** Shows one owned course and its ordered lessons. */
+/** Shows one owned course: its lessons, the embedded player, and progress. */
 export function CourseDetailPage() {
   const { id } = useParams<{ id: string }>()
   const course = useCourse(id)
+  const progress = useCourseProgress(id)
+  const heartbeat = useHeartbeat(id)
+  const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null)
 
   if (course.isPending) {
     return (
@@ -37,6 +47,11 @@ export function CourseDetailPage() {
   const lessons = [...course.data.lessons].sort(
     (a, b) => a.position - b.position,
   )
+  const progressByLesson = new Map(
+    (progress.data?.lessons ?? []).map((item) => [item.lessonId, item]),
+  )
+  const selectedLesson =
+    lessons.find((lesson) => lesson.id === selectedLessonId) ?? null
 
   return (
     <section className="flex flex-col gap-6">
@@ -61,49 +76,119 @@ export function CourseDetailPage() {
         </dl>
       </div>
 
+      <CourseProgressPanel
+        progress={progress.data}
+        isPending={progress.isPending}
+        isError={progress.isError}
+        onRetry={() => progress.refetch()}
+      />
+
       {lessons.length === 0 ? (
         <p className="text-muted-foreground">This course has no lessons yet.</p>
       ) : (
-        <ol
-          aria-label="Lessons"
-          className="flex flex-col divide-y divide-border rounded-xl border border-border"
-        >
-          {lessons.map((lesson) => (
-            <LessonRow key={lesson.id} lesson={lesson} />
-          ))}
-        </ol>
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          {selectedLesson ? (
+            <LessonPlayer
+              key={selectedLesson.id}
+              lessonId={selectedLesson.id}
+              videoId={selectedLesson.videoId}
+              title={selectedLesson.title}
+              onHeartbeat={(lessonId, watchedSeconds) =>
+                heartbeat.mutate({ lessonId, watchedSeconds })
+              }
+            />
+          ) : (
+            <div className="flex aspect-video items-center justify-center rounded-xl border border-dashed border-border px-6 text-center text-sm text-muted-foreground">
+              Select an available lesson to start watching.
+            </div>
+          )}
+
+          <ol
+            aria-label="Lessons"
+            className="flex flex-col divide-y divide-border rounded-xl border border-border"
+          >
+            {lessons.map((lesson) => (
+              <LessonRow
+                key={lesson.id}
+                lesson={lesson}
+                progress={progressByLesson.get(lesson.id)}
+                selected={lesson.id === selectedLessonId}
+                onSelect={setSelectedLessonId}
+              />
+            ))}
+          </ol>
+        </div>
       )}
     </section>
   )
 }
 
-function LessonRow({ lesson }: { lesson: Lesson }) {
+type LessonRowProps = {
+  lesson: Lesson
+  progress: LessonProgress | undefined
+  selected: boolean
+  onSelect: (lessonId: string) => void
+}
+
+function LessonRow({ lesson, progress, selected, onSelect }: LessonRowProps) {
   return (
-    <li className="flex flex-wrap items-center gap-3 px-5 py-3">
+    <li className="flex items-center gap-3 px-5 py-3">
       <span className="w-6 text-sm tabular-nums text-muted-foreground">
         {lesson.position + 1}
+      </span>
+      <div className="min-w-0 flex-1">
+        {lesson.available ? (
+          <button
+            type="button"
+            onClick={() => onSelect(lesson.id)}
+            aria-current={selected ? 'true' : undefined}
+            className={cn(
+              'block w-full truncate text-left font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+              selected && 'text-primary',
+            )}
+          >
+            {lesson.title}
+          </button>
+        ) : (
+          <p className="truncate font-medium text-muted-foreground">
+            {lesson.title}
+          </p>
+        )}
+        {!lesson.available && (
+          <p className="text-xs text-muted-foreground">
+            Unavailable — mark complete manually
+          </p>
+        )}
+      </div>
+      <LessonStateBadge completed={progress?.completed ?? false} />
+      <span className="text-sm tabular-nums text-muted-foreground">
+        {formatDuration(lesson.durationSeconds)}
       </span>
       <a
         href={lesson.youtubeUrl}
         target="_blank"
         rel="noreferrer"
-        className="min-w-0 flex-1 truncate font-medium underline-offset-4 hover:underline"
+        aria-label={`Open ${lesson.title} on YouTube`}
+        className="text-muted-foreground underline-offset-4 hover:text-foreground"
       >
-        {lesson.title}
+        <ExternalLink className="size-4" aria-hidden />
       </a>
-      <span className="text-sm tabular-nums text-muted-foreground">
-        {formatDuration(lesson.durationSeconds)}
-      </span>
-      <span
-        className={
-          lesson.available
-            ? 'rounded-full bg-accent px-2 py-0.5 text-xs text-accent-foreground'
-            : 'rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground'
-        }
-      >
-        {lesson.available ? 'Available' : 'Unavailable'}
-      </span>
     </li>
+  )
+}
+
+function LessonStateBadge({ completed }: { completed: boolean }) {
+  return (
+    <span
+      className={cn(
+        'rounded-full px-2 py-0.5 text-xs',
+        completed
+          ? 'bg-primary/10 text-primary'
+          : 'bg-muted text-muted-foreground',
+      )}
+    >
+      {completed ? 'Complete' : 'In progress'}
+    </span>
   )
 }
 

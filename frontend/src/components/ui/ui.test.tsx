@@ -11,6 +11,7 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from './dialog'
 import { Input } from './input'
 import { Label } from './label'
+import { Progress } from './progress'
 import { Toaster } from './toast'
 
 describe('ui primitives', () => {
@@ -85,5 +86,21 @@ describe('ui primitives', () => {
     const { unmount } = render(<Toaster />)
 
     unmount()
+  })
+
+  it('renders a determinate progress bar with a clamped value', () => {
+    render(
+      <>
+        <Progress value={33.3} aria-label="Course progress" />
+        <Progress value={150} aria-label="Overflow" />
+      </>,
+    )
+
+    const bar = screen.getByRole('progressbar', { name: 'Course progress' })
+    expect(bar).toHaveAttribute('value', '33')
+    expect(bar).toHaveAttribute('max', '100')
+    expect(
+      screen.getByRole('progressbar', { name: 'Overflow' }),
+    ).toHaveAttribute('value', '100')
   })
 })

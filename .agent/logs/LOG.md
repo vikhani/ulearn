@@ -2,13 +2,22 @@
 
 `Current Status`
 =================
-**Last Updated:** 2026-11-24 23:35
-**Tasks Completed:** 8
-**Current Task:** TASK-8 Complete
+**Last Updated:** 2026-11-25 00:05
+**Tasks Completed:** 9
+**Current Task:** TASK-9 Complete
 
 ----------------------------------------------
 
 ## Session Log
+
+### 2026-11-25 — TASK-9: Embedded lesson player, heartbeats, and progress display
+
+- Added `src/features/progress/`: the YouTube IFrame API loader (`youtube.ts`), `useHeartbeatTimer` (POST every 15 s while playing, once on pause/end, never while paused, stopped on lesson change/unmount), TanStack hooks (`useCourseProgress`, `useHeartbeat` invalidating the progress query), `LessonPlayer`, `CourseProgressPanel`, and shared types.
+- Wired `CourseDetailPage` to a player/list grid: selecting an available lesson mounts the player for its `videoId`, the progress panel renders the bar (`null` when 0/0) plus all per-lesson badges, and heartbeats refresh the cached progress so completion updates the list and bar without a reload. Unavailable lessons render a non-playable row with the manual-mark placeholder (TASK-12), and the panel states progress is tracked only inside ulearn (ADR-0001).
+- Added a semantic `<progress>` primitive at `src/components/ui/progress.tsx` (no new dependency) and a progress test fixture.
+- Tests: mocked-player coverage for cadence/pause/cancel and the progress view. 100 Vitest tests pass (17 files); oxlint, prettier, and `tsc` are clean; the full Playwright suite (6 tests) passes against the stub backend.
+- agent-browser smoke: opened `PLstubStudy01`, saw the player iframe mount, observed a `POST …/lessons/{l}/heartbeat` 200, console clean, progress reached 1/3 with the lesson marked Complete, then verified the state persisted across reload. The sandbox blocks `googlevideo`, so media cannot advance on its own; I injected a stub `YT.Player` namespace in the browser that embeds the real iframe and reports playing/`getCurrentTime`. Production code is unchanged and no mock is committed.
+- Screenshot: `.agent/screenshots/TASK-9-1.png` (player mounted, 1/3 complete, per-lesson badges).
 
 ### 2026-11-24 — TASK-8: FLOW-2 e2e (add, non-playlist rejected, duplicate)
 
