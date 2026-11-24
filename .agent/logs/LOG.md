@@ -2,13 +2,21 @@
 
 `Current Status`
 =================
-**Last Updated:** 2026-11-24 21:20
-**Tasks Completed:** 6
-**Current Task:** TASK-6 Complete
+**Last Updated:** 2026-11-24 23:20
+**Tasks Completed:** 7
+**Current Task:** TASK-7 Complete
 
 ----------------------------------------------
 
 ## Session Log
+
+### 2026-11-24 — TASK-7: Wire FLOW-2 (list → add → detail, no mocks)
+
+- Verification slice: audited the FLOW-2 production path (`CourseListPage`, `AddCourseDialog`, `CourseDetailPage`, `api.ts`, `errors.ts`) for mocks, fixture arrays, or TODO stubs — none remain; every `mock`/`fixture` reference lives only in Vitest files.
+- agent-browser walk against the real stub backend: signed in, saw the empty state, added `PLstubStudy01` by URL, watched the list update with the "Course added" toast, reloaded and confirmed persistence, then opened the detail with three ordered lessons. Console clean (info/debug only).
+- Error states exercised: re-adding the same URL renders the inline "You already added this playlist" (409) and a `watch?v=` URL renders the inline "That isn't a YouTube playlist URL", both preserving the input.
+- Full suites pass: 75 Vitest tests (98.3% statements), Playwright (4 specs), oxlint, prettier, and `tsc` all clean. No code changes were needed.
+- Screenshots: `.agent/screenshots/TASK-7-1.png` (empty state) … `TASK-7-6.png` (non-playlist inline error).
 
 ### 2026-11-24 — TASK-6: Courses list, add-by-URL, and course detail
 
