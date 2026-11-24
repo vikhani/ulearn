@@ -12,5 +12,7 @@ test('loads the app shell for a signed-in user', async ({ page }) => {
   await page.getByRole('button', { name: 'Sign in' }).click()
 
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Courses' })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Courses', exact: true }),
+  ).toBeVisible()
 })

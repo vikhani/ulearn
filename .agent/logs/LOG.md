@@ -2,13 +2,21 @@
 
 `Current Status`
 =================
-**Last Updated:** 2026-11-24 23:20
-**Tasks Completed:** 7
-**Current Task:** TASK-7 Complete
+**Last Updated:** 2026-11-24 23:35
+**Tasks Completed:** 8
+**Current Task:** TASK-8 Complete
 
 ----------------------------------------------
 
 ## Session Log
+
+### 2026-11-24 — TASK-8: FLOW-2 e2e (add, non-playlist rejected, duplicate)
+
+- Replaced `tests/flow-2-courses.spec.ts` with `tests/flow-2-add-course.spec.ts`: happy path asserts the empty state, adds `PLstubStudy01`, confirms the course in the list, opens the detail with three ordered lessons, and reloads both the list and detail to prove persistence. Serial mode keeps the shared fixture deterministic.
+- Error paths: a `watch?v=` URL renders the inline "That isn't a YouTube playlist URL" and leaves the list empty; re-adding the fixture playlist renders "You already added this playlist" while the course stays in the list. Role/label selectors only, no fixed timeouts.
+- Fixed an unrelated strict-mode collision in `tests/smoke.spec.ts` and `tests/flow-1-auth.spec.ts`: the "Courses" heading locator also matched "No courses yet"; both now use `exact: true`.
+- Full Playwright suite (6 tests) passes; 75 Vitest tests pass; oxlint, prettier, and `tsc` are clean.
+- Screenshots: `.agent/screenshots/TASK-8-1.png` (course detail after reload), `TASK-8-2.png` (non-playlist inline error), `TASK-8-3.png` (duplicate inline error).
 
 ### 2026-11-24 — TASK-7: Wire FLOW-2 (list → add → detail, no mocks)
 

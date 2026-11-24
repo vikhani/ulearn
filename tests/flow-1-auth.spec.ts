@@ -15,10 +15,14 @@ test.describe('FLOW-1: sign in / sign out', () => {
     await page.getByRole('button', { name: 'Sign in' }).click()
 
     await expect(page).toHaveURL(/\/courses$/)
-    await expect(page.getByRole('heading', { name: 'Courses' })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: 'Courses', exact: true }),
+    ).toBeVisible()
 
     await page.reload()
-    await expect(page.getByRole('heading', { name: 'Courses' })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: 'Courses', exact: true }),
+    ).toBeVisible()
 
     await page.getByRole('button', { name: 'Sign out' }).click()
     await expect(page).toHaveURL(/\/login$/)
