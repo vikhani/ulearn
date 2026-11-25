@@ -58,6 +58,28 @@ export async function seedCourse(
 }
 
 /**
+ * Clears every manual mark in a course through the API, returning its lessons to their automatic
+ * state. Progress rows outlive a course, so specs that assert from a clean summary reset them.
+ */
+export async function resetManualProgress(
+  request: APIRequestContext,
+  course: SeededCourse,
+): Promise<void> {
+  const headers = { Authorization: basicAuthHeader() }
+  for (const lesson of course.lessons) {
+    const response = await request.delete(
+      `${apiBaseUrl()}/api/courses/${course.id}/lessons/${lesson.id}/progress`,
+      { headers },
+    )
+    if (!response.ok()) {
+      throw new Error(
+        `Could not reset progress for lesson ${lesson.id} (${response.status()})`,
+      )
+    }
+  }
+}
+
+/**
  * Removes every course owned by the bootstrap user. The app is single-user, so specs that assert
  * over the whole course list start from a known empty state.
  */

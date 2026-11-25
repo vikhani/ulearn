@@ -2,13 +2,22 @@
 
 `Current Status`
 =================
-**Last Updated:** 2026-11-25 00:33
-**Tasks Completed:** 13
-**Current Task:** TASK-13 Complete
+**Last Updated:** 2026-11-25 09:23
+**Tasks Completed:** 14
+**Current Task:** TASK-14 Complete
 
 ----------------------------------------------
 
 ## Session Log
+
+### 2026-11-25 — TASK-14: FLOW-4 e2e (manual mark wins, clear restores automatic)
+
+- Rewrote `tests/flow-4-manual-progress.spec.ts` with three serial cases: (1) mark a lesson complete, reload, drive a below-threshold heartbeat that the manual mark survives, then clear it back to automatic; (2) an unavailable lesson marked complete counts toward progress; (3) a route-mocked `404` on the `PUT …/progress` shows the "This lesson is no longer in the course." toast and leaves the row and summary unchanged.
+- Reused the existing `tests/support/youtube.ts` player stub to flush a real heartbeat deterministically. Added `resetManualProgress` to `tests/support/courses.ts` so each spec starts from a clean 0/N summary (progress rows outlive a soft-deleted course).
+- The unavailable case uses `page.route` to flip one lesson's `available` flag in the course response; the manual mark and its progress counting still go through the real backend. The error case route-mocks only the failing `PUT` with CORS headers.
+- Role/label selectors only (`getByRole`/`getByText`), response/request waits instead of fixed timeouts.
+- Verification: full Playwright suite (11 tests) passes on two consecutive runs; 107 Vitest tests pass (97.65% statements); oxlint, prettier, and `tsc` clean. agent-browser walk: marked a lesson complete → 1/3 · 33%, cleared it → 0/3 automatic, and a patched 404 `PUT` produced the toast with the summary unchanged; console clean.
+- Screenshots: `.agent/screenshots/TASK-14-1.png` (manually marked complete, 1/3 · 33%), `TASK-14-2.png` (cleared back to automatic, 0/3), `TASK-14-3.png` (404 toast, state unchanged).
 
 ### 2026-11-25 — TASK-13: Wire FLOW-4 (manual mark precedence and clear, no mocks)
 
