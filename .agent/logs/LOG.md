@@ -2,13 +2,23 @@
 
 `Current Status`
 =================
-**Last Updated:** 2026-11-25 09:41
-**Tasks Completed:** 16
-**Current Task:** TASK-16 Complete
+**Last Updated:** 2026-11-25 09:52
+**Tasks Completed:** 17
+**Current Task:** TASK-17 Complete
 
 ----------------------------------------------
 
 ## Session Log
+
+### 2026-11-25 — TASK-17: FLOW-5 e2e (behind, on track, ahead, completed)
+
+- Rewrote `tests/flow-5-plans.spec.ts` into three serial cases: (1) set a goal, create a plan with a near target, assert the derived pace and the fresh plan's "On track", then reveal "Behind" with its shortfall; (2) drive a backdated plan from Behind to On track (1 lesson), Ahead (2), and Completed (3) by marking lessons through the real UI; (3) submit a past target date and assert the inline "The target date must be after the plan start" with no `POST …/plan` issued.
+- A freshly created plan always starts its measurement window today, so it can never be behind on day one. Added `tests/support/db.ts` (a `pg` TCP helper reading `DB_HOST`/`DB_PORT`/`DB_USERNAME`/`DB_PASSWORD`/`DB_NAME` from the loaded `.env`) and `tests/support/plans.ts` (`backdatePlanStart`), which resets `study_plans.start_date` so the real backend computes the behind/on-track boundary (window 21 days, seven elapsed → expected exactly one lesson).
+- `pg` + `@types/pg` added to root devDependencies; the helper talks to the DB over TCP so it also works against a CI service container (no Compose assumption).
+- Role/label selectors only, no fixed timeouts (response/render waits), and the console assertion ignores only the expected goal/plan "none yet" 404 probes.
+- Verification: full Playwright suite (14 tests) passes; 142 Vitest tests pass (96.04% statements); oxlint, prettier, and `tsc` clean.
+- agent-browser walk: set a goal and created a plan ("On track", 1.5 lessons/week), backdated the window and reloaded ("Behind", "1 lesson behind schedule"), then marked all three lessons ("On track" → "Ahead" → "Completed", "Course complete — this plan is finished."); console clean (Vite/React DevTools info only).
+- Screenshots: `.agent/screenshots/TASK-17-1.png` (fresh plan, On track), `TASK-17-2.png` (Behind with shortfall), `TASK-17-3.png` (Ahead at 2/3), `TASK-17-4.png` (Completed at 3/3).
 
 ### 2026-11-25 — TASK-16: Wire FLOW-5 (goal and plan to status, no mocks)
 
