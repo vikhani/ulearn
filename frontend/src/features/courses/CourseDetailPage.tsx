@@ -1,7 +1,8 @@
 import { ExternalLink } from 'lucide-react'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import { CoursePlanTab } from '@/features/plans/CoursePlanTab'
 import { CourseProgressPanel } from '@/features/progress/CourseProgressPanel'
 import { LessonActions } from '@/features/progress/LessonActions'
 import { LessonPlayer } from '@/features/progress/LessonPlayer'
@@ -20,6 +21,7 @@ export function CourseDetailPage() {
   const progress = useCourseProgress(id)
   const heartbeat = useHeartbeat(id)
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null)
+  const [tab, setTab] = useState<'lessons' | 'plan'>('lessons')
 
   if (course.isPending) {
     return (
@@ -84,44 +86,96 @@ export function CourseDetailPage() {
         onRetry={() => progress.refetch()}
       />
 
-      {lessons.length === 0 ? (
-        <p className="text-muted-foreground">This course has no lessons yet.</p>
-      ) : (
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          {selectedLesson ? (
-            <LessonPlayer
-              key={selectedLesson.id}
-              lessonId={selectedLesson.id}
-              videoId={selectedLesson.videoId}
-              title={selectedLesson.title}
-              onHeartbeat={(lessonId, watchedSeconds) =>
-                heartbeat.mutate({ lessonId, watchedSeconds })
-              }
-            />
-          ) : (
-            <div className="flex aspect-video items-center justify-center rounded-xl border border-dashed border-border px-6 text-center text-sm text-muted-foreground">
-              Select an available lesson to start watching.
-            </div>
-          )}
+      <div
+        role="tablist"
+        aria-label="Course sections"
+        className="flex gap-1 border-b border-border"
+      >
+        <TabButton
+          selected={tab === 'lessons'}
+          onClick={() => setTab('lessons')}
+        >
+          Lessons
+        </TabButton>
+        <TabButton selected={tab === 'plan'} onClick={() => setTab('plan')}>
+          Plan
+        </TabButton>
+      </div>
 
-          <ol
-            aria-label="Lessons"
-            className="flex flex-col divide-y divide-border rounded-xl border border-border"
-          >
-            {lessons.map((lesson) => (
-              <LessonRow
-                key={lesson.id}
-                courseId={course.data.id}
-                lesson={lesson}
-                progress={progressByLesson.get(lesson.id)}
-                selected={lesson.id === selectedLessonId}
-                onSelect={setSelectedLessonId}
+      {tab === 'lessons' &&
+        (lessons.length === 0 ? (
+          <p className="text-muted-foreground">
+            This course has no lessons yet.
+          </p>
+        ) : (
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            {selectedLesson ? (
+              <LessonPlayer
+                key={selectedLesson.id}
+                lessonId={selectedLesson.id}
+                videoId={selectedLesson.videoId}
+                title={selectedLesson.title}
+                onHeartbeat={(lessonId, watchedSeconds) =>
+                  heartbeat.mutate({ lessonId, watchedSeconds })
+                }
               />
-            ))}
-          </ol>
+            ) : (
+              <div className="flex aspect-video items-center justify-center rounded-xl border border-dashed border-border px-6 text-center text-sm text-muted-foreground">
+                Select an available lesson to start watching.
+              </div>
+            )}
+
+            <ol
+              aria-label="Lessons"
+              className="flex flex-col divide-y divide-border rounded-xl border border-border"
+            >
+              {lessons.map((lesson) => (
+                <LessonRow
+                  key={lesson.id}
+                  courseId={course.data.id}
+                  lesson={lesson}
+                  progress={progressByLesson.get(lesson.id)}
+                  selected={lesson.id === selectedLessonId}
+                  onSelect={setSelectedLessonId}
+                />
+              ))}
+            </ol>
+          </div>
+        ))}
+
+      {tab === 'plan' && (
+        <div role="tabpanel" aria-label="Plan">
+          <CoursePlanTab courseId={course.data.id} />
         </div>
       )}
     </section>
+  )
+}
+
+function TabButton({
+  selected,
+  onClick,
+  children,
+}: {
+  selected: boolean
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={selected}
+      onClick={onClick}
+      className={cn(
+        '-mb-px border-b-2 px-4 py-2 text-sm font-medium transition-colors',
+        selected
+          ? 'border-primary text-foreground'
+          : 'border-transparent text-muted-foreground hover:text-foreground',
+      )}
+    >
+      {children}
+    </button>
   )
 }
 

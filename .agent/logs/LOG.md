@@ -2,13 +2,25 @@
 
 `Current Status`
 =================
-**Last Updated:** 2026-11-25 09:23
-**Tasks Completed:** 14
-**Current Task:** TASK-14 Complete
+**Last Updated:** 2026-11-25 09:37
+**Tasks Completed:** 15
+**Current Task:** TASK-15 Complete
 
 ----------------------------------------------
 
 ## Session Log
+
+### 2026-11-25 — TASK-15: Goals and study plans with plan-versus-actual status (FLOW-5)
+
+- Backend `plans` capability: Flyway `V5__plans.sql` (`goals`, `study_plans`, both one row per course); `com.ulearn.plans.{api,internal,persistence,web}` exposing `PlansService`, `GoalView`, `PlanView`, `PlanStatusView`; `PlanService` validates inputs and derives pace/status via `progress.api.ProgressTracking#getCourseProgress`; `PlanController` serves `GET/PUT/DELETE /api/courses/{courseId}/goal`, `GET/POST/PATCH/DELETE /api/courses/{courseId}/plan`, `GET /api/plans`; `plans` added to `ArchitectureTest`.
+- Owner-only semantics via `CurrentUserProvider`; 400 via `PlanValidationException`, 404 for foreign/missing course and absent goal/plan. Fixed a stale test expectation (`requiredPacePerWeek` 0.25 for 1 remaining lesson over 4 weeks) and checkstyle/spotless nits.
+- Frontend `src/features/plans`: `api.ts` hooks (`useGoal`/`usePlan` map the "none yet" 404 to `null`), `GoalForm` (date|percent, zod + react-hook-form), `PlanForm` (target date + weekly commitment), `StatusPanel` (on track / ahead / behind with shortfall / completed, pace, expected, time remaining), `CoursePlanTab`, and a `/plans` overview page. Added a "Plan" tab to `CourseDetailPage` and the `/plans` route.
+- Used `useWatch` instead of `watch` so React Compiler/oxlint stays warning-free.
+- Tests: `format`, `api`, `GoalForm`, `PlanForm`, `StatusPanel`, `PlansPage`, and a `CourseDetailPage` Plan-tab integration case; backend `PlansIntegrationTest` covers every study-plans/spec.md scenario.
+- Added `tests/flow-5-plans.spec.ts`: seeds a course, sets a goal, creates a plan, asserts the derived "On track" status and the owner's `/plans` list; console assertion ignores only the expected goal/plan "none yet" 404 probes.
+- Verification: backend `./gradlew build` passes (tests, JaCoCo, spotless, checkstyle); 142 Vitest tests pass (96.04% statements); full Playwright suite (12 tests) passes; oxlint, prettier, and `tsc` clean.
+- agent-browser smoke: toggled goal type to percent and back (form switches), set a date goal, created a plan (`2 lessons/week`), and confirmed the "On track" status panel; console clean.
+- Screenshot: `.agent/screenshots/TASK-15-1.png` (Goal form, Study plan form, and Plan status panel).
 
 ### 2026-11-25 — TASK-14: FLOW-4 e2e (manual mark wins, clear restores automatic)
 

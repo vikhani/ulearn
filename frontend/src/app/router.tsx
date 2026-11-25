@@ -2,6 +2,7 @@ import { Navigate, type RouteObject } from 'react-router-dom'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { CourseDetailPage } from '@/features/courses/CourseDetailPage'
 import { CourseListPage } from '@/features/courses/CourseListPage'
+import { PlansPage } from '@/features/plans/PlansPage'
 import { RequireAuth } from '@/shared/auth/RequireAuth'
 import { AppLayout } from '@/shared/layout/AppLayout'
 import { RouteErrorPage } from '@/shared/layout/ErrorBoundary'
@@ -30,7 +31,7 @@ export const routes: RouteObject[] = [
         path: 'compilations',
         element: <PlaceholderPage title="Compilations" />,
       },
-      { path: 'plans', element: <PlaceholderPage title="Plans" /> },
+      { path: 'plans', element: <PlansPage /> },
       { path: 'account', element: <PlaceholderPage title="Account" /> },
       { path: '*', element: <NotFoundPage /> },
     ],

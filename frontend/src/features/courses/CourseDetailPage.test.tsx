@@ -12,6 +12,7 @@ import {
   problemResponse,
 } from '@/test/courses'
 import { courseProgressFixture, lessonProgressFixture } from '@/test/progress'
+import { studyPlanFixture } from '@/test/plans'
 import { renderRoute } from '@/test/providers'
 import type { Course } from '@/features/courses/types'
 
@@ -118,9 +119,9 @@ describe('CourseDetailPage', () => {
     expect(
       screen.getByText(formatDate(course.lastSyncedAt)),
     ).toBeInTheDocument()
-    expect(screen.getByText('Lessons').nextElementSibling).toHaveTextContent(
-      '3',
-    )
+    expect(
+      screen.getByText('Lessons', { selector: 'dt' }).nextElementSibling,
+    ).toHaveTextContent('3')
     expect(
       screen.getByRole('link', { name: 'Back to courses' }),
     ).toHaveAttribute('href', '/courses')
@@ -560,5 +561,35 @@ describe('CourseDetailPage', () => {
         name: 'Mark complete: Second lesson',
       }),
     ).toBeEnabled()
+  })
+
+  it('opens the Plan tab with the goal form and the current plan status', async () => {
+    const user = userEvent.setup()
+    fetchMock.mockImplementation((input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.endsWith('/api/courses/c1/goal'))
+        return Promise.resolve(problemResponse(404, 'Goal not found'))
+      if (url.endsWith('/api/courses/c1/plan'))
+        return Promise.resolve(jsonResponse(studyPlanFixture()))
+      if (url.endsWith('/progress'))
+        return Promise.resolve(jsonResponse(courseProgressFixture()))
+      return Promise.resolve(jsonResponse(courseFixture()))
+    })
+    renderDetail()
+
+    await screen.findByRole('heading', { name: 'Stub Study Playlist' })
+
+    await user.click(screen.getByRole('tab', { name: 'Plan' }))
+
+    expect(
+      await screen.findByRole('heading', { name: 'Study plan' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Save goal' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Save changes' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('On track')).toBeInTheDocument()
   })
 })
