@@ -2,13 +2,21 @@
 
 `Current Status`
 =================
-**Last Updated:** 2026-11-25 09:37
-**Tasks Completed:** 15
-**Current Task:** TASK-15 Complete
+**Last Updated:** 2026-11-25 09:41
+**Tasks Completed:** 16
+**Current Task:** TASK-16 Complete
 
 ----------------------------------------------
 
 ## Session Log
+
+### 2026-11-25 — TASK-16: Wire FLOW-5 (goal and plan to status, no mocks)
+
+- Verification slice: audited the FLOW-5 production path (`CoursePlanTab`, `GoalForm`, `PlanForm`, `StatusPanel`, `PlansPage`, `features/plans/api.ts`, `CourseDetailPage` Plan tab, backend `PlanController`/`PlanService`/`PlanStatusCalculator`) for mocked goal/plan data or placeholder status — none; every `mock`/`fixture` reference lives only in Vitest files. No production change was needed.
+- agent-browser walk against the real stub backend: signed in, set a date goal (`2030-01-01`), created a plan (`2030-06-01`, 2 lessons/week) and saw the derived "On track" status (`0 of 3 lessons`, 1284 days remaining), updated the target date to `2030-07-15` (time remaining recomputed to 1328 days), then deleted the plan — the form reset to "Create plan" and the status panel disappeared. Reloaded and confirmed the goal (date `2030-01-01`) persisted with no plan; `/plans` showed the empty state, then listed the plan with its derived status once recreated.
+- States: a plan target date before the start (`2020-01-01`) rendered the inline "The target date must be after the plan start", and a goal percentage of `150` rendered "The target percentage must be between 0 and 100", both without a submit request and with the saved status unchanged. Console clean (Vite connect + React DevTools info only), no page errors.
+- Verification: full Playwright suite (12 tests) passes; 142 Vitest tests pass (96.04% statements); backend 106 tests pass (`./gradlew test --rerun-tasks`, Jacoco/spotless/checkstyle clean); oxlint, prettier, and `tsc` clean.
+- Screenshots: `.agent/screenshots/TASK-16-1.png` (empty goal/plan forms), `TASK-16-2.png` (goal saved + plan created, "On track"), `TASK-16-3.png` (plan updated), `TASK-16-4.png` (inline validation for out-of-range percent and past target date), `TASK-16-5.png` (goal persisted after reload), `TASK-16-6.png` (`/plans` listing the plan with derived status).
 
 ### 2026-11-25 — TASK-15: Goals and study plans with plan-versus-actual status (FLOW-5)
 
