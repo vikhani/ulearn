@@ -14,10 +14,10 @@
     "Full frontend + backend + Playwright suite passes"
   ],
   "steps": [
-    { "step": 1, "description": "Find stubs", "details": "Search src/features/compilations for fake data and placeholder handlers; replace with real calls.", "pass": false },
-    { "step": 2, "description": "Walk the flow", "details": "agent-browser: create a compilation, add two fixture courses, reorder, complete a lesson to change weighted progress, then delete and confirm courses remain. Screenshot each step.", "pass": false },
-    { "step": 3, "description": "Check errors", "details": "Attempt to add a duplicate course; confirm the error and unchanged membership.", "pass": false },
-    { "step": 4, "description": "Run full suite", "details": "Run backend tests, npm test, and the Playwright suite; fix failures.", "pass": false }
+    { "step": 1, "description": "Find stubs", "details": "Search src/features/compilations for fake data and placeholder handlers; replace with real calls.", "pass": true },
+    { "step": 2, "description": "Walk the flow", "details": "agent-browser: create a compilation, add two fixture courses, reorder, complete a lesson to change weighted progress, then delete and confirm courses remain. Screenshot each step.", "pass": true },
+    { "step": 3, "description": "Check errors", "details": "Attempt to add a duplicate course; confirm the error and unchanged membership.", "pass": true },
+    { "step": 4, "description": "Run full suite", "details": "Run backend tests, npm test, and the Playwright suite; fix failures.", "pass": true }
   ],
   "dependencies": ["TASK-19"],
   "prerequisites": ["P-4", "P-8"],

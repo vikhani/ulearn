@@ -2,13 +2,21 @@
 
 `Current Status`
 =================
-**Last Updated:** 2026-11-28 21:00
-**Tasks Completed:** 19
-**Current Task:** TASK-19 Complete
+**Last Updated:** 2026-11-28 21:05
+**Tasks Completed:** 20
+**Current Task:** TASK-20 Complete
 
 ----------------------------------------------
 
 ## Session Log
+
+### 2026-11-28 — TASK-20: Wire FLOW-6 (create to members to weighted progress, no mocks)
+
+- Verification slice: audited the FLOW-6 production path (`CompilationsPage`, `CompilationDetailPage`, `CompilationMembers`, `CompilationProgressPanel`, `features/compilations/api.ts`, backend `CompilationService`/`CompilationController`) for fake data and placeholder handlers — none; every `mock`/`fixture` reference lives only in Vitest files. No production change was needed.
+- agent-browser walk against the real stub backend: created "Smoke Compilation", added both owned fixture courses, moved Practice above Study, marked one Study lesson complete (compilation list and detail recomputed 33% `2 of 6` → 50% `3 of 6`), then deleted the compilation through the confirm dialog; the list returned to the empty state and both courses remained in the library.
+- Error paths via the real API: a duplicate add returns `409` "This course is already in the compilation" and the detail still shows the same two members in the same order; an unknown course returns `404` "Course not found" and membership is unchanged. The UI hides already-added courses so a duplicate cannot be selected.
+- Console clean (Vite connect + React DevTools info only), no page errors. Verification: backend `./gradlew test --rerun-tasks` passes (118 tests); 161 Vitest tests pass (92.9% statements); full Playwright suite (14 tests) passes; oxlint, prettier, and `tsc` clean.
+- Screenshots: `.agent/screenshots/TASK-20-1.png` (created compilation with both members), `TASK-20-2.png` (reordered members), `TASK-20-3.png` (weighted progress recomputed to 50%), `TASK-20-4.png` (deleted compilation, courses intact).
 
 ### 2026-11-28 — TASK-19: Compilation CRUD, members, and weighted progress
 
