@@ -233,6 +233,9 @@ describe('CourseDetailPage', () => {
       videoId: 'stubVideo001',
     })
     expect(
+      screen.getByRole('heading', { name: 'First lesson' }),
+    ).toBeInTheDocument()
+    expect(
       screen.queryByText('Select an available lesson to start watching.'),
     ).not.toBeInTheDocument()
   })

@@ -51,6 +51,15 @@ describe('LessonPlayer', () => {
     vi.clearAllMocks()
   })
 
+  it('shows the lesson title above the player', () => {
+    createPlayerMock.mockResolvedValue(fakePlayer())
+    renderPlayer()
+
+    expect(
+      screen.getByRole('heading', { name: 'First lesson' }),
+    ).toBeInTheDocument()
+  })
+
   it('shows a skeleton, then mounts the player for the lesson video', async () => {
     createPlayerMock.mockResolvedValue(fakePlayer())
     renderPlayer()
