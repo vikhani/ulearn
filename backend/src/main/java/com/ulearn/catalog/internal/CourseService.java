@@ -2,8 +2,12 @@ package com.ulearn.catalog.internal;
 
 import com.ulearn.accounts.api.CurrentUserProvider;
 import com.ulearn.catalog.api.CourseCatalog;
+import com.ulearn.catalog.api.CourseContentsView;
 import com.ulearn.catalog.api.CourseNotFoundException;
+import com.ulearn.catalog.api.CourseValidationException;
 import com.ulearn.catalog.api.CourseView;
+import com.ulearn.catalog.api.CourseVisibility;
+import com.ulearn.catalog.api.CourseVisibilityChanged;
 import com.ulearn.catalog.api.DuplicateCourseException;
 import com.ulearn.catalog.api.LessonView;
 import com.ulearn.catalog.persistence.CourseEntity;
@@ -15,6 +19,7 @@ import com.ulearn.catalog.youtube.PlaylistUrl;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -34,6 +39,7 @@ class CourseService implements CourseCatalog {
   private final PlaylistRepository playlistRepository;
   private final PlaylistSnapshotService playlistSnapshotService;
   private final CurrentUserProvider currentUserProvider;
+  private final ApplicationEventPublisher eventPublisher;
   private final TransactionTemplate transactionTemplate;
 
   @Override
@@ -70,11 +76,45 @@ class CourseService implements CourseCatalog {
   }
 
   @Override
+  @Transactional(readOnly = true)
+  public CourseContentsView getCourseContents(UUID courseId) {
+    CourseEntity course = loadActiveCourse(courseId);
+    PlaylistEntity playlist = course.getPlaylist();
+    List<LessonView> lessons =
+        playlist.getLessons().stream().map(CourseService::toLessonView).toList();
+    return new CourseContentsView(
+        course.getId(),
+        course.getOwnerId(),
+        course.getName(),
+        playlist.getTitle(),
+        course.getVisibility(),
+        lessons);
+  }
+
+  @Override
   @Transactional
-  public CourseView renameCourse(UUID courseId, String name) {
+  public CourseView updateCourse(UUID courseId, String name, CourseVisibility visibility) {
+    if (name == null && visibility == null) {
+      throw new CourseValidationException("A name or visibility is required");
+    }
     CourseEntity course = loadOwnedActiveCourse(courseId);
-    course.rename(name);
-    return toView(courseRepository.save(course), true);
+    if (name != null) {
+      String trimmed = name.trim();
+      if (trimmed.isEmpty()) {
+        throw new CourseValidationException("A name is required");
+      }
+      course.rename(trimmed);
+    }
+    boolean visibilityChanged = visibility != null && visibility != course.getVisibility();
+    if (visibilityChanged) {
+      course.setVisibility(visibility);
+    }
+    CourseEntity saved = courseRepository.save(course);
+    if (visibilityChanged) {
+      eventPublisher.publishEvent(
+          new CourseVisibilityChanged(courseId, visibility == CourseVisibility.SHARED));
+    }
+    return toView(saved, true);
   }
 
   @Override
@@ -120,6 +160,13 @@ class CourseService implements CourseCatalog {
         .orElseThrow(() -> new CourseNotFoundException("Course not found"));
   }
 
+  private CourseEntity loadActiveCourse(UUID courseId) {
+    return courseRepository
+        .findById(courseId)
+        .filter(course -> !course.isDeleted())
+        .orElseThrow(() -> new CourseNotFoundException("Course not found"));
+  }
+
   private static CourseView toView(CourseEntity course, boolean includeLessons) {
     PlaylistEntity playlist = course.getPlaylist();
     int lessonCount = playlist.getLessons().size();
@@ -135,6 +182,7 @@ class CourseService implements CourseCatalog {
         playlist.getTitle(),
         lessonCount,
         lessonCount > 0,
+        course.getVisibility(),
         course.getCreatedAt(),
         playlist.getLastSyncedAt(),
         lessons);

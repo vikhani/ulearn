@@ -2,6 +2,7 @@ package com.ulearn.catalog.web;
 
 import com.ulearn.catalog.api.CourseCatalog;
 import com.ulearn.catalog.api.CourseView;
+import com.ulearn.catalog.api.CourseVisibility;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -47,8 +48,8 @@ public class CourseController {
   }
 
   @PatchMapping("/{courseId}")
-  CourseView rename(@PathVariable UUID courseId, @Valid @RequestBody RenameCourseRequest request) {
-    return courseCatalog.renameCourse(courseId, request.name());
+  CourseView update(@PathVariable UUID courseId, @Valid @RequestBody UpdateCourseRequest request) {
+    return courseCatalog.updateCourse(courseId, request.name(), request.visibility());
   }
 
   @DeleteMapping("/{courseId}")
@@ -64,6 +65,7 @@ public class CourseController {
 
   public record AddCourseRequest(@NotBlank(message = "url is required") String url) {}
 
-  public record RenameCourseRequest(
-      @NotBlank(message = "name is required") @Size(max = 200) String name) {}
+  public record UpdateCourseRequest(
+      @Size(max = 200, message = "name must be at most 200 characters") String name,
+      CourseVisibility visibility) {}
 }

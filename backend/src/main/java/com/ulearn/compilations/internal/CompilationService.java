@@ -9,6 +9,7 @@ import com.ulearn.compilations.api.CompilationProgressView;
 import com.ulearn.compilations.api.CompilationValidationException;
 import com.ulearn.compilations.api.CompilationView;
 import com.ulearn.compilations.api.CompilationVisibility;
+import com.ulearn.compilations.api.CompilationVisibilityChanged;
 import com.ulearn.compilations.api.CompilationsService;
 import com.ulearn.compilations.api.DuplicateCompilationCourseException;
 import com.ulearn.compilations.persistence.CompilationCourseEntity;
@@ -26,6 +27,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +45,7 @@ class CompilationService implements CompilationsService {
   private final CourseCatalog courseCatalog;
   private final ProgressTracking progressTracking;
   private final CurrentUserProvider currentUserProvider;
+  private final ApplicationEventPublisher eventPublisher;
 
   @Override
   @Transactional(readOnly = true)
@@ -76,10 +79,17 @@ class CompilationService implements CompilationsService {
     if (title != null) {
       compilation.rename(validateTitle(title));
     }
-    if (visibility != null) {
+    boolean visibilityChanged = visibility != null && visibility != compilation.getVisibility();
+    if (visibilityChanged) {
       compilation.setVisibility(visibility);
     }
-    return toView(compilationRepository.save(compilation));
+    CompilationEntity saved = compilationRepository.save(compilation);
+    if (visibilityChanged) {
+      eventPublisher.publishEvent(
+          new CompilationVisibilityChanged(
+              compilationId, visibility == CompilationVisibility.SHARED));
+    }
+    return toView(saved);
   }
 
   @Override

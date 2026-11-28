@@ -2,6 +2,7 @@ package com.ulearn.catalog.web;
 
 import com.ulearn.catalog.api.CatalogUnavailableException;
 import com.ulearn.catalog.api.CourseNotFoundException;
+import com.ulearn.catalog.api.CourseValidationException;
 import com.ulearn.catalog.api.DuplicateCourseException;
 import com.ulearn.catalog.api.InvalidPlaylistUrlException;
 import com.ulearn.catalog.api.PlaylistUnavailableException;
@@ -40,6 +41,11 @@ public class CatalogExceptionHandler {
   @ExceptionHandler(CourseNotFoundException.class)
   ProblemDetail courseNotFound(CourseNotFoundException ex) {
     return problem(HttpStatus.NOT_FOUND, "Course not found", ex.getMessage());
+  }
+
+  @ExceptionHandler(CourseValidationException.class)
+  ProblemDetail invalidCourse(CourseValidationException ex) {
+    return problem(HttpStatus.BAD_REQUEST, "Invalid course request", ex.getMessage());
   }
 
   private static ProblemDetail problem(HttpStatus status, String title, String detail) {

@@ -8,6 +8,7 @@ import { LessonActions } from '@/features/progress/LessonActions'
 import { LessonPlayer } from '@/features/progress/LessonPlayer'
 import { useCourseProgress, useHeartbeat } from '@/features/progress/api'
 import type { LessonProgress } from '@/features/progress/types'
+import { ShareButton } from '@/features/sharing/ShareButton'
 import { ApiError } from '@/shared/api/client'
 import { cn } from '@/lib/utils'
 import { useCourse } from './api'
@@ -65,8 +66,18 @@ export function CourseDetailPage() {
         >
           Back to courses
         </Link>
-        <h1 className="text-2xl">{course.data.name}</h1>
-        <p className="text-muted-foreground">{course.data.playlistTitle}</p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex flex-col gap-1">
+            <h1 className="text-2xl">{course.data.name}</h1>
+            <p className="text-muted-foreground">{course.data.playlistTitle}</p>
+          </div>
+          <ShareButton
+            resourceType="COURSE"
+            resourceId={course.data.id}
+            title={course.data.name}
+            visibility={course.data.visibility}
+          />
+        </div>
         <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">
           <div className="flex gap-1">
             <dt>Lessons</dt>

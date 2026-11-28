@@ -13,6 +13,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useCourses } from '@/features/courses/api'
+import { ShareButton } from '@/features/sharing/ShareButton'
 import { ApiError } from '@/shared/api/client'
 import {
   useCompilation,
@@ -65,7 +66,15 @@ export function CompilationDetailPage() {
         >
           Back to compilations
         </Link>
-        <h1 className="text-2xl">{compilation.data.title}</h1>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h1 className="text-2xl">{compilation.data.title}</h1>
+          <ShareButton
+            resourceType="COMPILATION"
+            resourceId={compilation.data.id}
+            title={compilation.data.title}
+            visibility={compilation.data.visibility}
+          />
+        </div>
       </div>
 
       <CompilationSettings compilation={compilation.data} />

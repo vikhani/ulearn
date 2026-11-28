@@ -6,5 +6,5 @@ package com.ulearn.catalog.api;
  */
 public enum CourseVisibility {
   PRIVATE,
-  PUBLIC
+  SHARED
 }

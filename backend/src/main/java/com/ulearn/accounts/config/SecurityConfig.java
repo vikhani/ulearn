@@ -44,7 +44,7 @@ public class SecurityConfig {
             session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(authorize ->
             authorize
-                .requestMatchers("/health", "/health/**", "/info", "/error")
+                .requestMatchers("/health", "/health/**", "/info", "/error", "/api/public/**")
                 .permitAll()
                 .anyRequest()
                 .authenticated())

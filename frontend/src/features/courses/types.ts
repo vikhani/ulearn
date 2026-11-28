@@ -1,3 +1,5 @@
+export type CourseVisibility = 'PRIVATE' | 'SHARED'
+
 export type Lesson = {
   id: string
   position: number
@@ -16,6 +18,7 @@ export type Course = {
   playlistTitle: string
   lessonCount: number
   hasLessons: boolean
+  visibility: CourseVisibility
   createdAt: string
   lastSyncedAt: string
   lessons: Lesson[]

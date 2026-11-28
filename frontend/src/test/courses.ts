@@ -37,6 +37,7 @@ export function courseFixture(overrides: Partial<Course> = {}): Course {
     playlistTitle: 'Stub Study Playlist',
     lessonCount: 3,
     hasLessons: true,
+    visibility: 'PRIVATE',
     createdAt: '2026-11-24T10:00:00Z',
     lastSyncedAt: '2026-11-24T10:00:00Z',
     lessons: [

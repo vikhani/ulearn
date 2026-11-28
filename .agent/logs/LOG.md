@@ -2,13 +2,24 @@
 
 `Current Status`
 =================
-**Last Updated:** 2026-11-28 21:25
-**Tasks Completed:** 22
-**Current Task:** TASK-22 Complete
+**Last Updated:** 2026-11-28 21:30
+**Tasks Completed:** 23
+**Current Task:** TASK-23 Complete
 
 ----------------------------------------------
 
 ## Session Log
+
+### 2026-11-28 — TASK-23: Share links, visibility controls, and public read-only view (FLOW-7)
+
+- Backend `sharing` capability: Flyway `V7__shares.sql` (`shares` with unique indexed `token_hash`, `resource_type`, `resource_id`, `owner_id`, `revoked_at`; the migration also normalizes the unused `courses.visibility` value `PUBLIC` to `SHARED`). Tokens are 32 `SecureRandom` bytes as base64url (43 chars, 256 bits), stored only as a SHA-256 hex hash; the URL is returned once at creation.
+- `com.ulearn.sharing.{api,internal,persistence,web}`: `SharingService`/`ShareService` plus purpose-built public DTOs (`PublicShareView`, `PublicCourseView`, `PublicCompilationView`, `PublicLessonView`) that physically cannot carry progress or owner data. `ShareController` serves create/list under courses and compilations and `DELETE /api/shares/{id}`; `PublicShareController` serves `GET /api/public/shares/{token}`. `/api/public/**` is the only non-health unauthenticated path in `SecurityConfig`.
+- Ownership: creating/listing/revoking resolves the resource and compares its owner (`CourseContentsView`/`CompilationContentsView` are owner-independent contracts that expose owner id + visibility to sharing only). Private resources serve 404, as do unknown/revoked tokens.
+- Visibility: `PATCH /api/courses/{id}` now accepts `{name?, visibility?}` (and `CourseView` exposes `visibility`); sharing a resource flips it to `SHARED`, and `CourseVisibilityChanged`/`CompilationVisibilityChanged` events make `ShareService` revoke every active link when the resource goes private. `CompilationContentsService` resolves compilation contents (ordered members + lessons) without an owner scope for the anonymous view.
+- Frontend `src/features/sharing`: `api.ts` hooks (shares list/create/revoke, visibility, public lookup), `ShareDialog` (visibility toggle, create + copy-once URL, active-link list with revoke) wired through `ShareButton` on the course and compilation detail pages, and `PublicSharePage` at `/s/:token` (outside `RequireAuth`) rendering shared course/compilation contents read-only with no progress and no import. Added `visibility` to the frontend `Course` type.
+- Tests: `SharingIntegrationTest` (11 scenarios: anonymous contents, token entropy/hash-only, shareable/list-once, foreign sharing denied, anonymous management 401, unknown/revoked 404, owner-only revoke, private-revokes-links, current contents, compilation contents without progress, private-by-default/one-resource isolation); Vitest for `ShareDialog` (4) and `PublicSharePage` (3); minimal happy-path `tests/flow-7-sharing.spec.ts` (create, open in a fresh anonymous context, revoke, 404).
+- Verification: backend `./gradlew build` passes (new tests + checkstyle + spotless + JaCoCo); 168 Vitest tests pass (92.26% statements); full Playwright suite passes (17 specs, one retried flake in flow-3 that passes on rerun and standalone); `tsc -b` and `oxlint` clean.
+- agent-browser smoke: signed in, opened the stub course, created a share (Shared pressed, URL shown once), opened the link in a second anonymous browser session — read-only lessons, no progress, console clean — then revoked and confirmed the anonymous page shows "This link isn't available". Screenshots: `.agent/screenshots/TASK-23-1.png` (anonymous public course view), `TASK-23-2.png` (Share dialog with created link).
 
 ### 2026-11-28 — TASK-22: Document the compilations API
 

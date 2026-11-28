@@ -5,6 +5,7 @@ import { CompilationsPage } from '@/features/compilations/CompilationsPage'
 import { CourseDetailPage } from '@/features/courses/CourseDetailPage'
 import { CourseListPage } from '@/features/courses/CourseListPage'
 import { PlansPage } from '@/features/plans/PlansPage'
+import { PublicSharePage } from '@/features/sharing/PublicSharePage'
 import { RequireAuth } from '@/shared/auth/RequireAuth'
 import { AppLayout } from '@/shared/layout/AppLayout'
 import { RouteErrorPage } from '@/shared/layout/ErrorBoundary'
@@ -15,6 +16,11 @@ export const routes: RouteObject[] = [
   {
     path: '/login',
     element: <LoginPage />,
+    errorElement: <RouteErrorPage />,
+  },
+  {
+    path: '/s/:token',
+    element: <PublicSharePage />,
     errorElement: <RouteErrorPage />,
   },
   {
