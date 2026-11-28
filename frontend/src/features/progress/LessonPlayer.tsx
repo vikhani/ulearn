@@ -66,25 +66,32 @@ export function LessonPlayer({
   }, [videoId, onStateChange, stop])
 
   return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-border bg-muted">
-      <div ref={containerRef} className="absolute inset-0" aria-label={title} />
-      {status === 'loading' && (
+    <div className="flex flex-col gap-2">
+      <h2 className="text-lg font-medium break-words">{title}</h2>
+      <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-border bg-muted">
         <div
-          role="status"
-          className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-muted-foreground"
-        >
-          <Loader2 className="animate-spin" aria-hidden />
-          Loading player…
-        </div>
-      )}
-      {status === 'error' && (
-        <p
-          role="alert"
-          className="absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-destructive"
-        >
-          Couldn&apos;t load this lesson.
-        </p>
-      )}
+          ref={containerRef}
+          className="absolute inset-0"
+          aria-label={title}
+        />
+        {status === 'loading' && (
+          <div
+            role="status"
+            className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-muted-foreground"
+          >
+            <Loader2 className="animate-spin" aria-hidden />
+            Loading player…
+          </div>
+        )}
+        {status === 'error' && (
+          <p
+            role="alert"
+            className="absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-destructive"
+          >
+            Couldn&apos;t load this lesson.
+          </p>
+        )}
+      </div>
     </div>
   )
 }
