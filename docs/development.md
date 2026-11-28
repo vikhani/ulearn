@@ -57,6 +57,20 @@ Playwright and the agent harness point at the frontend origin (`http://localhost
 `SPRING_PROFILES_ACTIVE=stub npm run dev` starts the backend on the stub YouTube fixtures documented
 in `docs/api/catalog.md`; course-flow Playwright specs expect that profile so they run without quota.
 
+## API reference
+
+Endpoint-level documentation for each capability lives under `docs/api/`:
+
+| Capability | Doc |
+| ---------- | --- |
+| Accounts (interim HTTP Basic) | `docs/api/accounts.md` |
+| Catalog (courses, playlist resolution, re-sync) | `docs/api/catalog.md` |
+| Progress (heartbeats, manual marks) | `docs/api/progress.md` |
+| Plans (goals and study plans) | `docs/api/plans.md` |
+
+Every endpoint requires authentication and scopes data to the authenticated owner. Errors use the
+`application/problem+json` envelope (`{ type, title, status, detail }`).
+
 ## Docker
 
 `docker compose up --build` starts three services:

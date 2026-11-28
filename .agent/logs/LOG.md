@@ -2,13 +2,22 @@
 
 `Current Status`
 =================
-**Last Updated:** 2026-11-25 09:52
-**Tasks Completed:** 17
-**Current Task:** TASK-17 Complete
+**Last Updated:** 2026-11-28 20:50
+**Tasks Completed:** 18
+**Current Task:** TASK-18 Complete
 
 ----------------------------------------------
 
 ## Session Log
+
+### 2026-11-28 — TASK-18: Document the plans and goals API
+
+- Added `docs/api/plans.md` in the style of `catalog.md`/`progress.md`: the eight goal and study-plan endpoints (method/path/request/response), the one-goal/one-plan-per-course rule, the validation rules (goal date not in the past, percent `0`–`100`, plan target after start, weekly commitment ≥ 1), the derived `requiredPacePerWeek`/`expectedLessons`/`shortfallLessons` and the `ON_TRACK`/`AHEAD`/`BEHIND`/`COMPLETED` statuses with a worked example, the `application/problem+json` envelope (referencing the PRD conventions in `.agent/prd/PRD.md`), and the `goals`/`study_plans` tables.
+- Verified every example with `curl` against the running backend (stub profile): goal create/replace/delete and its 404/400 cases, plan create/patch/delete, `GET /api/plans`, `Course not found`/`Goal not found`/`Plan not found` 404s, both bean-validation and service-validation 400s, and all four statuses (backdated the plan window in Postgres to reproduce `BEHIND`/`shortfall`).
+- Cross-linked the API docs from a new "API reference" section in `docs/development.md`.
+- No production code changed. Frontend `tsc -b`, `oxlint`, and 142 Vitest tests pass (96.04% statements). Prettier is not configured for root-level docs (config lives in `frontend/`), matching the existing API docs.
+- Sandbox note: `frontend/node_modules` carried macOS (`darwin-arm64`) TypeScript binaries on this Linux arm64 host; installed the matching `@typescript/typescript-linux-arm64@7.0.2` with `--no-save` to run `tsc` (no repo files changed).
+- Smoke: `curl` against the running backend (non-UI task) — no screenshot.
 
 ### 2026-11-25 — TASK-17: FLOW-5 e2e (behind, on track, ahead, completed)
 
