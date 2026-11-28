@@ -2,6 +2,12 @@
 
 The end-to-end loop we follow for every change in this repo. Build/run/CI details live in `docs/development.md`.
 
+## Start from the tracker
+
+When asked to fix an issue or bug **without details** (no number, repro, or file), resolve the ticket before touching code: `gh issue list --search "<keywords>"`, then `gh issue view <n>` (see `docs/agents/issue-tracker.md`). Read the tracker, not the filesystem, to find what to fix.
+
+If the tool, permission, or command you were told to use is unavailable, stop and report the blocker. Do not quietly substitute a different approach — for example, scanning local files when asked to read the issue tracker. Subagents return the blocker instead of falling back.
+
 ## Stay in scope
 
 While planning or implementing, you will notice problems that are **not** part of the change in hand. If the problem does not block the current change, do **not** fix it on the go:

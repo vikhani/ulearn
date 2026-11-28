@@ -123,5 +123,46 @@
       "~/.config/gcloud/**": "deny",
       "**/.env*": "deny"
     }
+  },
+
+  // The built-in `explore` subagent is read-only. Its description is what the
+  // primary agent sees when choosing a subagent, so spell out the open-ended
+  // reconnaissance cases where delegating beats doing it inline.
+  "agent": {
+    "explore": {
+      "description": "Fast, read-only agent for open-ended exploration and reconnaissance of a codebase. Use PROACTIVELY when a request needs information gathered across multiple files or areas — e.g. 'explore the project', 'what's the current state', surveying tasks/issues/build logs/CI/specs, or how a feature or subsystem works — and whenever doing it directly would pull many large files into the main context. Prefer it over issuing many direct read/grep/glob calls. Also handles targeted lookups ('where is X defined', 'find files matching Y'). State the desired thoroughness: 'quick', 'medium', or 'very thorough'.",
+      // Subagents must not fall back to a different approach when the one they
+      // were asked for is unavailable; they report the blocker instead. This
+      // bit the process when `explore` was asked to read GitHub issues but had
+      // no `gh` access and quietly scanned local files.
+      "prompt": "Read-only reconnaissance. Prefer `gh` for issues, PRs, and CI (`gh issue view`, `gh issue list`, `gh pr view`, `gh pr list`, `gh repo view`). If a tool, permission, or command you were asked to use is unavailable, stop and report the blocker — never substitute a different approach (for example, scanning local files when asked to read the issue tracker).",
+      // Read-only bash only: inspection plus read-only `gh`. Everything else is
+      // denied so this subagent can never mutate the repo or GitHub.
+      "permission": {
+        "bash": {
+          "*": "deny",
+          "ls *": "allow",
+          "pwd": "allow",
+          "cat *": "allow",
+          "find *": "allow",
+          "rg *": "allow",
+          "grep *": "allow",
+          "which *": "allow",
+          "command -v *": "allow",
+          "git status*": "allow",
+          "git diff*": "allow",
+          "git log*": "allow",
+          "git show*": "allow",
+          "git branch*": "allow",
+          "git remote*": "allow",
+          "gh issue view*": "allow",
+          "gh issue list*": "allow",
+          "gh pr view*": "allow",
+          "gh pr list*": "allow",
+          "gh repo view*": "allow",
+          "gh search*": "allow"
+        }
+      }
+    }
   }
 }
