@@ -2,9 +2,13 @@ package com.ulearn.config;
 
 import jakarta.validation.constraints.NotNull;
 import java.time.Duration;
+import lombok.Getter;
+import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
+@Getter
+@Setter
 @Validated
 @ConfigurationProperties(prefix = "ulearn.catalog")
 public class CatalogProperties {
@@ -14,12 +18,4 @@ public class CatalogProperties {
    * the refresh job (ADR-0009). Defaults to one week to match the weekly cadence.
    */
   @NotNull private Duration freshnessThreshold = Duration.ofDays(7);
-
-  public Duration getFreshnessThreshold() {
-    return freshnessThreshold;
-  }
-
-  public void setFreshnessThreshold(Duration freshnessThreshold) {
-    this.freshnessThreshold = freshnessThreshold;
-  }
 }
