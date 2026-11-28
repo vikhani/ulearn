@@ -1,28 +1,13 @@
 import type { APIRequestContext } from '@playwright/test'
-import { bootstrapCredentials } from './credentials'
+import { apiBaseUrl, ownerAuthHeaders } from './api'
 
 /** Playlists served by the backend's `stub` profile (see docs/api/catalog.md). */
 export const FIXTURE_PLAYLIST_URL =
   'https://www.youtube.com/playlist?list=PLstubStudy01'
 export const PRACTICE_PLAYLIST_URL =
   'https://www.youtube.com/playlist?list=PLstubStudy02'
-
-function apiBaseUrl() {
-  return (process.env.VITE_API_BASE_URL ?? 'http://localhost:8080').replace(
-    /\/+$/,
-    '',
-  )
-}
-
-function basicAuthHeader() {
-  const { username, password } = bootstrapCredentials()
-  return `Basic ${Buffer.from(`${username}:${password}`).toString('base64')}`
-}
-
-type CourseSummary = {
-  id: string
-  playlistId: string
-}
+export const DEEP_PLAYLIST_URL =
+  'https://www.youtube.com/playlist?list=PLstubDeep01'
 
 export type SeededLesson = {
   id: string
@@ -31,7 +16,9 @@ export type SeededLesson = {
   durationSeconds: number
 }
 
-export type SeededCourse = CourseSummary & {
+export type SeededCourse = {
+  id: string
+  playlistId: string
   name: string
   playlistTitle: string
   lessons: SeededLesson[]
@@ -43,10 +30,7 @@ export async function seedCourse(
   playlistUrl: string,
 ): Promise<SeededCourse> {
   const response = await request.post(`${apiBaseUrl()}/api/courses`, {
-    headers: {
-      Authorization: basicAuthHeader(),
-      'Content-Type': 'application/json',
-    },
+    headers: { ...ownerAuthHeaders(), 'Content-Type': 'application/json' },
     data: { url: playlistUrl },
   })
   if (response.status() !== 201) {
@@ -65,11 +49,10 @@ export async function resetManualProgress(
   request: APIRequestContext,
   course: SeededCourse,
 ): Promise<void> {
-  const headers = { Authorization: basicAuthHeader() }
   for (const lesson of course.lessons) {
     const response = await request.delete(
       `${apiBaseUrl()}/api/courses/${course.id}/lessons/${lesson.id}/progress`,
-      { headers },
+      { headers: ownerAuthHeaders() },
     )
     if (!response.ok()) {
       throw new Error(
@@ -79,14 +62,33 @@ export async function resetManualProgress(
   }
 }
 
+/** Records a manual completion mark for one lesson through the progress API. */
+export async function markLessonComplete(
+  request: APIRequestContext,
+  courseId: string,
+  lessonId: string,
+): Promise<void> {
+  const response = await request.put(
+    `${apiBaseUrl()}/api/courses/${courseId}/lessons/${lessonId}/progress`,
+    {
+      headers: { ...ownerAuthHeaders(), 'Content-Type': 'application/json' },
+      data: { completed: true },
+    },
+  )
+  if (!response.ok()) {
+    throw new Error(
+      `Could not mark lesson ${lessonId} complete (${response.status()})`,
+    )
+  }
+}
+
 /**
  * Removes every course owned by the bootstrap user. The app is single-user, so specs that assert
  * over the whole course list start from a known empty state.
  */
 export async function removeAllCourses(request: APIRequestContext) {
-  const headers = { Authorization: basicAuthHeader() }
   const response = await request.get(`${apiBaseUrl()}/api/courses`, {
-    headers,
+    headers: ownerAuthHeaders(),
   })
   if (!response.ok()) {
     throw new Error(
@@ -94,10 +96,10 @@ export async function removeAllCourses(request: APIRequestContext) {
     )
   }
 
-  const courses = (await response.json()) as CourseSummary[]
+  const courses = (await response.json()) as { id: string }[]
   for (const course of courses) {
     await request.delete(`${apiBaseUrl()}/api/courses/${course.id}`, {
-      headers,
+      headers: ownerAuthHeaders(),
     })
   }
 }

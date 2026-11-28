@@ -22,6 +22,7 @@ public class StubYouTubeClient implements YouTubeClient {
 
   public static final String STUDY_PLAYLIST_ID = "PLstubStudy01";
   public static final String PRACTICE_PLAYLIST_ID = "PLstubStudy02";
+  public static final String DEEP_PLAYLIST_ID = "PLstubDeep01";
   public static final String EMPTY_PLAYLIST_ID = "PLstubEmpty01";
   public static final String MISSING_PLAYLIST_ID = "PLstubMissing1";
   public static final String BUSY_PLAYLIST_ID = "PLstubBusy01";
@@ -30,6 +31,8 @@ public class StubYouTubeClient implements YouTubeClient {
       "https://www.youtube.com/playlist?list=" + STUDY_PLAYLIST_ID;
   public static final String PRACTICE_PLAYLIST_URL =
       "https://www.youtube.com/playlist?list=" + PRACTICE_PLAYLIST_ID;
+  public static final String DEEP_PLAYLIST_URL =
+      "https://www.youtube.com/playlist?list=" + DEEP_PLAYLIST_ID;
   public static final String EMPTY_PLAYLIST_URL =
       "https://www.youtube.com/playlist?list=" + EMPTY_PLAYLIST_ID;
   public static final String MISSING_PLAYLIST_URL =
@@ -53,6 +56,15 @@ public class StubYouTubeClient implements YouTubeClient {
               video("stubPractice01", "Introduction", 0, 100),
               video("stubPractice02", "Practice", 1, 120),
               video("stubPractice03", "Wrap up", 2, 80)),
+          DEEP_PLAYLIST_ID,
+          playlist(
+              DEEP_PLAYLIST_ID,
+              "Stub Deep-dive Playlist",
+              video("stubDeep001", "Core concepts", 0, 180),
+              video("stubDeep002", "Working with data", 1, 210),
+              video("stubDeep003", "Advanced patterns", 2, 240),
+              video("stubDeep004", "Testing the system", 3, 150),
+              video("stubDeep005", "Deploying to production", 4, 190)),
           EMPTY_PLAYLIST_ID,
           playlist(EMPTY_PLAYLIST_ID, "Stub Empty Playlist"));
 

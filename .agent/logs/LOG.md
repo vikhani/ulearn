@@ -2,13 +2,23 @@
 
 `Current Status`
 =================
-**Last Updated:** 2026-11-28 21:05
-**Tasks Completed:** 20
-**Current Task:** TASK-20 Complete
+**Last Updated:** 2026-11-28 21:15
+**Tasks Completed:** 21
+**Current Task:** TASK-21 Complete
 
 ----------------------------------------------
 
 ## Session Log
+
+### 2026-11-28 — TASK-21: FLOW-6 e2e (build, reorder, weighted progress, delete keeps courses)
+
+- Added `tests/flow-6-compilations.spec.ts`: two serial cases. (1) Signs in with two seeded fixture courses, creates "Full-stack Foundations" through the dialog, adds both members, moves the larger course above the smaller, then marks 2 Study + 1 Deep-dive lesson via the progress API and asserts the ordered members (`1/5`, `2/3`) and the weighted aggregate `38%` / `3 of 8 lessons complete across members.` on both the detail panel and the `/compilations` card. (2) Creates a compilation, adds both members, then asserts the real backend rejects an unowned course (`404`) and a duplicate (`409`) with membership unchanged (checked through the API and after reload), deletes through the confirm dialog, and verifies both member courses still appear under `/courses`.
+- Made weighted progress meaningful by adding a distinct-length stub playlist: `PLstubDeep01` ("Stub Deep-dive Playlist", five lessons) alongside the three-lesson `PLstubStudy01`. Updated `StubYouTubeClient` (+ its unit test) and the fixture table in `docs/api/catalog.md`.
+- Extracted the shared e2e API plumbing (`apiBaseUrl`, `ownerAuthHeaders`) into `tests/support/api.ts`, refactored `tests/support/courses.ts` onto it (adding `markLessonComplete` and `DEEP_PLAYLIST_URL`), and added `tests/support/compilations.ts` (`removeAllCompilations`, `compilationMemberIds`).
+- Role/label selectors only (`getByRole`/`getByLabel`), wait-for-DOM assertions and response waits instead of fixed timeouts, route-free error path driven against the real backend.
+- Verification: full Playwright suite passes (16 tests, including the 2 new); backend `./gradlew build` passes (tests + Checkstyle + Spotless + JaCoCo, now 119 tests); 161 Vitest tests pass (92.9% statements); frontend `tsc` and `oxlint` clean; prettier applied to the new spec/support files.
+- agent-browser walk against the stub backend: signed in, created "Smoke Compilation", added the Study (3) and Deep-dive (5) courses, moved Deep-dive to the top, marked progress to reach `38%` / `3 of 8`, and confirmed the list card showed `2 courses` / `38% complete`; console clean (Vite connect + React DevTools info only).
+- Screenshots: `.agent/screenshots/TASK-21-1.png` (detail: reordered members with 1/5 and 2/3, weighted progress 38%), `TASK-21-2.png` (`/compilations` card showing 2 courses, 38% complete).
 
 ### 2026-11-28 — TASK-20: Wire FLOW-6 (create to members to weighted progress, no mocks)
 
