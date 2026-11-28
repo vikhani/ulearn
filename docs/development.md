@@ -67,6 +67,7 @@ Endpoint-level documentation for each capability lives under `docs/api/`:
 | Catalog (courses, playlist resolution, re-sync) | `docs/api/catalog.md` |
 | Progress (heartbeats, manual marks) | `docs/api/progress.md` |
 | Plans (goals and study plans) | `docs/api/plans.md` |
+| Compilations (bundles, weighted progress) | `docs/api/compilations.md` |
 
 Every endpoint requires authentication and scopes data to the authenticated owner. Errors use the
 `application/problem+json` envelope (`{ type, title, status, detail }`).

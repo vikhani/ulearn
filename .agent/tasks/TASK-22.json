@@ -13,8 +13,8 @@
     "Each documented example is verified against the running backend"
   ],
   "steps": [
-    { "step": 1, "description": "Draft", "details": "Write docs/api/compilations.md in the style of the existing API docs.", "pass": false },
-    { "step": 2, "description": "Verify", "details": "curl each endpoint; correct drift.", "pass": false }
+    { "step": 1, "description": "Draft", "details": "Write docs/api/compilations.md in the style of the existing API docs.", "pass": true },
+    { "step": 2, "description": "Verify", "details": "curl each endpoint; correct drift.", "pass": true }
   ],
   "dependencies": ["TASK-20"],
   "prerequisites": [],

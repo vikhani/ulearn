@@ -2,13 +2,21 @@
 
 `Current Status`
 =================
-**Last Updated:** 2026-11-28 21:15
-**Tasks Completed:** 21
-**Current Task:** TASK-21 Complete
+**Last Updated:** 2026-11-28 21:25
+**Tasks Completed:** 22
+**Current Task:** TASK-22 Complete
 
 ----------------------------------------------
 
 ## Session Log
+
+### 2026-11-28 — TASK-22: Document the compilations API
+
+- Added `docs/api/compilations.md` in the style of `catalog.md`/`progress.md`/`plans.md`: the eight compilation endpoints (method/path/request/response), the shared Compilation response shape, membership rules (owned-only, no duplicates, contiguous ordering, no copies), weighted progress (`completedLessons`/`totalLessons` summed across members; `null` when no lessons) with a worked `3 / 8 = 37.5%` example, the `application/problem+json` error envelope and status table, and the `compilations`/`compilation_courses` tables plus the delete-keeps-courses rule.
+- Verified every example with `curl` against the running backend (stub profile): create (`201`, `updatedAt` null, `progress` null), list, detail, `PATCH` rename + `SHARED`, `DELETE` (`204` then `404`), add member, remove member (renumbered), reorder, weighted progress `3 of 8 = 37.5%`, null progress for an empty compilation, the `409` duplicate and `404` unknown/foreign cases, the `400` reorder/remove cases, the bean-validation `400` (`Validation failed`), and `401` without credentials; confirmed member Courses survive compilation deletion.
+- Cross-linked the new doc from the "API reference" table in `docs/development.md`.
+- No production code changed. Frontend `tsc -b` clean and 161 Vitest tests pass (92.9% statements). Root-level docs are not covered by Prettier (config lives in `frontend/`), matching the existing API docs.
+- Smoke: `curl` against the running backend (non-UI task) — no screenshot.
 
 ### 2026-11-28 — TASK-21: FLOW-6 e2e (build, reorder, weighted progress, delete keeps courses)
 
