@@ -1,0 +1,35 @@
+{
+  "id": "TASK-6",
+  "title": "Courses list, add-by-URL, and course detail",
+  "category": "feature",
+  "milestone": "M2",
+  "flows": ["FLOW-2"],
+  "description": "Covers FLOW-2 steps 1-4. The signed-in owner sees their courses, adds one by pasting a YouTube playlist URL, and opens a detail page listing ordered lessons. Uses the existing catalog REST API (POST/GET /api/courses, GET /api/courses/{id}).",
+  "acceptanceCriteria": [
+    "/courses lists the owner's courses (name, lesson count, progress placeholder) with empty, loading, and error states",
+    "Empty state shows 'No courses yet' with an 'Add course' CTA",
+    "The add dialog validates a URL client-side and maps server errors: 400 'That isn't a YouTube playlist URL', 409 'You already added this playlist', 422 'This playlist is unavailable', 503 toast 'YouTube is busy, try again later' with input preserved",
+    "A successful add closes the dialog, prepends the course to the list, and shows 'Course added'",
+    "Clicking a course opens /courses/:id showing metadata and lessons in order with title, duration, and availability",
+    "A 404 on detail (missing/foreign) shows a not-found state",
+    "Unit tests cover the list query/empty state, the add form validation and error mapping, and the detail render",
+    "Playwright happy-path spec passes; agent-browser smoke: add a course, open it, console clean, screenshot .agent/screenshots/TASK-6-1.png"
+  ],
+  "steps": [
+    { "step": 1, "description": "Stub profile (P-8)", "details": "Add a Spring `stub` profile: a fixture-backed YouTubeClient (com.ulearn.catalog.youtube stub bean annotated @Profile(\"stub\")) that resolves a small set of fixed fixture playlists/videos, plus fixture seed data. Boot with a dummy YOUTUBE_API_KEY. Record the fixture playlist URL(s) for reuse by later e2e tasks.", "pass": false },
+    { "step": 2, "description": "API hooks", "details": "src/features/courses/api.ts: TanStack Query hooks useCourses(), useCourse(id), useAddCourse() (POST /api/courses, invalidate list on success); types mirror the catalog DTOs.", "pass": false },
+    { "step": 3, "description": "Course list", "details": "src/features/courses/CourseListPage.tsx: grid/list of course cards with empty, loading, and error states; 'Add course' button in the header.", "pass": false },
+    { "step": 4, "description": "Add dialog", "details": "AddCourseDialog.tsx: react-hook-form + zod URL field; disable submit while pending; map 400/409/422/503 to the specified messages; on success close, toast, reset.", "pass": false },
+    { "step": 5, "description": "Course detail", "details": "CourseDetailPage.tsx: fetch by id; header (name, playlist title, lesson count, last synced); ordered lesson rows with position, title, duration, available badge; not-found state.", "pass": false },
+    { "step": 6, "description": "Routes", "details": "Add /courses and /courses/:id to the router under the auth guard.", "pass": false },
+    { "step": 7, "description": "Tests", "details": "RTL tests with MSW or fetch stubs for the states above; meet the 80% coverage gate.", "pass": false },
+    { "step": 8, "description": "Smoke test", "details": "agent-browser against the stub profile (P-8): add a fixture playlist course, open detail, verify lessons, console clean, screenshot .agent/screenshots/TASK-6-1.png.", "pass": false }
+  ],
+  "dependencies": ["TASK-3"],
+  "prerequisites": ["P-4", "P-8"],
+  "estimatedComplexity": "high",
+  "technicalNotes": [
+    "Reuse the ApiError from src/shared/api/client.ts for status mapping; do not re-parse errors.",
+    "The stub profile (P-8) returns predictable fixture playlists so e2e is deterministic."
+  ]
+}

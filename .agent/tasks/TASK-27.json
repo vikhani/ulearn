@@ -1,0 +1,29 @@
+{
+  "id": "TASK-27",
+  "title": "Re-sync action in the course UI",
+  "category": "feature",
+  "milestone": "M6",
+  "flows": ["FLOW-8"],
+  "description": "Covers FLOW-8 steps 1-3. Add a Re-sync action to the course detail page that calls POST /api/courses/{id}/resync (backend exists), shows progress while syncing, and refreshes the lesson list and course progress. Also add a stub-profile hook so e2e can change a fixture playlist.",
+  "acceptanceCriteria": [
+    "Course detail has a 'Re-sync' button showing a spinner and disabled while the request is in flight",
+    "On success the lesson list and progress refetch; new lessons appear and removed lessons show as unavailable",
+    "A 503 shows a retriable toast 'YouTube is busy, try again later'; 404 shows a toast",
+    "The stub profile exposes a test-only endpoint (guarded to the stub profile) to add/remove a video in a fixture playlist so e2e can exercise re-sync deterministically",
+    "Unit tests cover the resync mutation and button states",
+    "agent-browser smoke: with the stub profile, advance the fixture, re-sync, confirm the lesson list changes, console clean, screenshot .agent/screenshots/TASK-27-1.png"
+  ],
+  "steps": [
+    { "step": 1, "description": "Resync hook", "details": "Extend src/features/courses/api.ts with useResyncCourse(id) calling POST /api/courses/{id}/resync and invalidating the course and progress queries on success.", "pass": false },
+    { "step": 2, "description": "UI action", "details": "Add a Re-sync button to CourseDetailPage: pending spinner, disable during request, success refresh, error toast mapping.", "pass": false },
+    { "step": 3, "description": "Stub fixture control", "details": "In the backend stub profile, add a test-only controller (annotated @Profile(\"stub\")) to mutate a fixture playlist (add/remove a video) so TASK-29 can drive re-sync changes.", "pass": false },
+    { "step": 4, "description": "Tests + smoke", "details": "RTL tests for the hook/button; agent-browser smoke as above.", "pass": false }
+  ],
+  "dependencies": ["TASK-6"],
+  "prerequisites": ["P-4", "P-8"],
+  "estimatedComplexity": "medium",
+  "technicalNotes": [
+    "The re-sync backend and its availability semantics already exist (ADR-0004); this is a UI slice plus a test hook.",
+    "Keep the stub-only endpoint clearly scoped to @Profile(\"stub\") so it never ships in production."
+  ]
+}

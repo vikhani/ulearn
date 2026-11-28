@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
@@ -23,6 +24,7 @@ import org.springframework.web.client.RestClient;
  * playlist from a retriable outage.
  */
 @Component
+@Profile("!stub")
 public class YouTubeDataApiClient implements YouTubeClient {
 
   private static final String BASE_URL = "https://www.googleapis.com/youtube/v3";

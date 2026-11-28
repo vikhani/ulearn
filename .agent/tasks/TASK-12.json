@@ -1,0 +1,28 @@
+{
+  "id": "TASK-12",
+  "title": "Manual lesson mark and clear, including unavailable lessons",
+  "category": "feature",
+  "milestone": "M2",
+  "flows": ["FLOW-4"],
+  "description": "Covers FLOW-4 steps 1-4. The owner can mark a lesson complete or not complete manually and clear the mark, using PUT/DELETE /api/courses/{c}/lessons/{l}/progress. Manual marks take precedence over automatic tracking, and allow completing unavailable lessons.",
+  "acceptanceCriteria": [
+    "Lesson row actions offer 'Mark complete', 'Mark not complete', and 'Clear manual' as appropriate to the current state",
+    "PUT /api/courses/{c}/lessons/{l}/progress {completed:true|false} sets the mark; DELETE clears it; the lesson state and course progress update",
+    "A manual mark survives a later heartbeat (manual precedence)",
+    "An unavailable lesson can be marked complete and counts toward course progress",
+    "404 (lesson not in course) shows a toast and leaves the UI unchanged",
+    "Unit tests cover the mutation hooks and the action menu states",
+    "agent-browser smoke: mark an unavailable lesson complete, confirm progress, console clean, screenshot .agent/screenshots/TASK-12-1.png"
+  ],
+  "steps": [
+    { "step": 1, "description": "Mutation hooks", "details": "Extend src/features/progress/api.ts with useMarkLesson() and useClearLessonMark() that call PUT/DELETE and invalidate the course progress query.", "pass": false },
+    { "step": 2, "description": "Lesson actions", "details": "Add a dropdown/action group to each lesson row in CourseDetailPage: mark complete / not complete / clear, disabled appropriately while pending; unavailable lessons expose mark/clear only.", "pass": false },
+    { "step": 3, "description": "Feedback + errors", "details": "Optimistic or refetch-on-success update; toast on 404; keep the row interactive on error.", "pass": false },
+    { "step": 4, "description": "Tests", "details": "RTL tests for the hooks and menu; assert manual precedence is reflected via the API contract. Meet the coverage gate.", "pass": false },
+    { "step": 5, "description": "Smoke test", "details": "agent-browser: mark an unavailable fixture lesson complete, confirm it counts, clear it, console clean, screenshot .agent/screenshots/TASK-12-1.png.", "pass": false }
+  ],
+  "dependencies": ["TASK-9"],
+  "prerequisites": ["P-4", "P-8"],
+  "estimatedComplexity": "medium",
+  "technicalNotes": ["Progress writes are idempotent and monotonic server-side; the UI must not lower a completed state on a stale refetch."]
+}

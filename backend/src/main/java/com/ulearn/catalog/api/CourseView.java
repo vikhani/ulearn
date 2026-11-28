@@ -17,6 +17,7 @@ public record CourseView(
     String playlistTitle,
     int lessonCount,
     boolean hasLessons,
+    CourseVisibility visibility,
     Instant createdAt,
     Instant lastSyncedAt,
     List<LessonView> lessons) {}

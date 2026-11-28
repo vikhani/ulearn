@@ -21,8 +21,17 @@ public interface CourseCatalog {
   /** Loads one owned Course with its ordered lessons. */
   CourseView getCourse(UUID courseId);
 
-  /** Renames an owned Course. */
-  CourseView renameCourse(UUID courseId, String name);
+  /**
+   * Loads a Course's contents regardless of owner. Callers must authorize access first; sharing
+   * uses it after resolving a share token, and the compilations capability uses it for members.
+   */
+  CourseContentsView getCourseContents(UUID courseId);
+
+  /**
+   * Renames and/or changes the visibility of an owned Course; null fields are left unchanged.
+   * Changing the visibility publishes a {@link CourseVisibilityChanged} event.
+   */
+  CourseView updateCourse(UUID courseId, String name, CourseVisibility visibility);
 
   /** Soft-deletes an owned Course; it is hidden but its references stay intact. */
   void deleteCourse(UUID courseId);

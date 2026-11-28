@@ -1,0 +1,25 @@
+{
+  "id": "TASK-7",
+  "title": "Wire FLOW-2: list to add to detail, no mocks",
+  "category": "assembly",
+  "milestone": "M2",
+  "flows": ["FLOW-2"],
+  "description": "Walk FLOW-2 end to end against the real backend on the stub YouTube profile: empty list, add a course by URL, list updates, open detail, and confirm persistence after reload. Remove stubs and fixtures from TASK-6.",
+  "acceptanceCriteria": [
+    "No mocked API, fixture array, or TODO stub remains on the FLOW-2 code path",
+    "A fresh owner sees the empty state, adds a course, sees it in the list, and still sees it after reload",
+    "Duplicate, non-playlist, unavailable, and quota states render as specified (exercise at least duplicate and non-playlist)",
+    "agent-browser walks the full flow with a clean console and screenshots .agent/screenshots/TASK-7-{n}.png",
+    "Full frontend + Playwright suite passes"
+  ],
+  "steps": [
+    { "step": 1, "description": "Find stubs", "details": "Search the courses feature for mock data and placeholder handlers; replace with real API calls.", "pass": false },
+    { "step": 2, "description": "Walk the flow", "details": "agent-browser: sign in, confirm empty state, add a fixture course, confirm it appears, reload, open detail. Screenshot each step.", "pass": false },
+    { "step": 3, "description": "Check error states", "details": "Add the same URL again (409) and a non-playlist URL (400); confirm inline messages and preserved input.", "pass": false },
+    { "step": 4, "description": "Run full suite", "details": "Run npm test and the Playwright suite; fix failures.", "pass": false }
+  ],
+  "dependencies": ["TASK-6"],
+  "prerequisites": ["P-4", "P-8"],
+  "estimatedComplexity": "low",
+  "technicalNotes": ["Verification slice: fix gaps, do not add features."]
+}

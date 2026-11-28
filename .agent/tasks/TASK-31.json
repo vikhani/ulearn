@@ -1,0 +1,24 @@
+{
+  "id": "TASK-31",
+  "title": "Spec-to-test mapping in docs/testing.md",
+  "category": "docs",
+  "milestone": "M7",
+  "flows": [],
+  "description": "Create docs/testing.md mapping every scenario in the OpenSpec specs (user-accounts interim, course-catalog, progress-tracking, study-plans, course-compilations, sharing) to at least one test or Playwright spec, satisfying OpenSpec task 11.4.",
+  "acceptanceCriteria": [
+    "docs/testing.md lists each spec file and its requirements/scenarios with the test(s) that cover them",
+    "study-plans, course-compilations, and sharing scenarios each map to at least one backend integration test",
+    "Each flow's Playwright spec is listed next to the flow it covers",
+    "Any uncovered scenario is called out explicitly with a follow-up note (rather than silently omitted)",
+    "The doc references the coverage gates and how to run each suite"
+  ],
+  "steps": [
+    { "step": 1, "description": "Enumerate", "details": "List every requirement/scenario from openspec/changes/add-youtube-study-service/specs/*/spec.md.", "pass": false },
+    { "step": 2, "description": "Map", "details": "Grep the backend tests and e2e specs for coverage of each; record file:test names. Mark gaps.", "pass": false },
+    { "step": 3, "description": "Write", "details": "Write docs/testing.md with the mapping tables and run instructions.", "pass": false }
+  ],
+  "dependencies": ["TASK-29"],
+  "prerequisites": [],
+  "estimatedComplexity": "medium",
+  "technicalNotes": ["Be honest about gaps; the point is traceability, not perfection."]
+}

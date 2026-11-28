@@ -1,0 +1,35 @@
+{
+  "id": "TASK-23",
+  "title": "Share links, visibility controls, and public read-only view",
+  "category": "feature",
+  "milestone": "M5",
+  "flows": ["FLOW-7"],
+  "description": "Covers FLOW-7 steps 1-5 as a vertical slice: a new `sharing` backend capability (hashed, revocable tokens + anonymous read-only view + visibility) and the frontend share UI and public page.",
+  "acceptanceCriteria": [
+    "Flyway V7 creates shares (token_hash unique, resource_type COURSE|COMPILATION, resource_id, owner_id, created_at, revoked_at) and stores no plaintext token",
+    "POST /api/courses/{id}/shares and /api/compilations/{id}/shares create a share for an owned resource and return a URL with a >=128-bit random token; sharing a foreign resource is denied",
+    "GET /api/public/shares/{token} (no auth) returns contents only: no progress, no import, no owner data; invalid/revoked/private tokens return 404",
+    "DELETE /api/shares/{id} revokes (owner-only); revoked links 404",
+    "PATCH /api/courses/{id} and /api/compilations/{id} accept visibility (PRIVATE|SHARED); setting a resource private revokes its links; new resources default private",
+    "A valid link serves current contents (owner updates reflect on next view)",
+    "Frontend: a Share dialog (create/copy/revoke + visibility toggle) and a public /s/:token page rendering read-only contents",
+    "Backend integration tests cover every sharing/spec.md scenario; frontend unit tests cover the dialog and public page",
+    "agent-browser smoke: create a share, open it in a new anonymous context, console clean, screenshot .agent/screenshots/TASK-23-1.png"
+  ],
+  "steps": [
+    { "step": 1, "description": "Migration", "details": "V7__shares.sql per the PRD data model; index token_hash.", "pass": true },
+    { "step": 2, "description": "sharing capability", "details": "com.ulearn.sharing.{api,internal,persistence,web}. api: ShareView, PublicCourseView, PublicCompilationView, SharingService. internal: token generation (SecureRandom 32 bytes, base64url), SHA-256 hashing, resolution of the current contents. persistence: ShareEntity + repo. Owner via CurrentUserProvider.", "pass": true },
+    { "step": 3, "description": "Endpoints", "details": "ShareController (create/list/revoke under courses and compilations) and PublicShareController (GET /api/public/shares/{token}) with the /api/public path permitted in SecurityConfig. Extend PATCH course/compilation to accept visibility.", "pass": true },
+    { "step": 4, "description": "Backend tests", "details": "Integration tests for created, not-owner denied, token entropy/hash, anonymous view, progress-excluded, no-import, no-private-data, invalid/revoked 404, revoke, owner-only revoke, private default, private-revokes-links, and updated-content-reflected.", "pass": true },
+    { "step": 5, "description": "Frontend", "details": "src/features/sharing: ShareDialog (create → copy URL, list active links, revoke, visibility toggle) usable from course and compilation detail; PublicSharePage at /s/:token rendering read-only contents with no progress; wire to the router (unauthenticated).", "pass": true },
+    { "step": 6, "description": "Tests + smoke", "details": "Frontend unit tests for the dialog and public page; agent-browser smoke creating a share and opening it anonymously (a separate browser context) with a clean console.", "pass": true }
+  ],
+  "dependencies": ["TASK-6", "TASK-19"],
+  "prerequisites": ["P-4"],
+  "estimatedComplexity": "very high",
+  "technicalNotes": [
+    "Never log the plaintext token; the URL is returned once at creation.",
+    "Public DTOs must be separate types that physically cannot include progress fields.",
+    "Ensure /api/public/** is the only unauthenticated API path besides health."
+  ]
+}

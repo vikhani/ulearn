@@ -1,0 +1,26 @@
+{
+  "id": "TASK-16",
+  "title": "Wire FLOW-5: goal and plan to status, no mocks",
+  "category": "assembly",
+  "milestone": "M3",
+  "flows": ["FLOW-5"],
+  "description": "Walk FLOW-5 end to end: set a goal, create a plan, observe derived pace and status, update and delete, all against the real backend. Remove stubs from TASK-15.",
+  "acceptanceCriteria": [
+    "No mocked goal/plan data or placeholder status remains on the FLOW-5 code path",
+    "A goal and plan persist and reload; the status reflects the course's real progress",
+    "Validation errors (past date, percent out of range, target before start) render inline",
+    "Updating the plan recomputes pace and status; deleting removes it",
+    "agent-browser walk with clean console and screenshots .agent/screenshots/TASK-16-{n}.png",
+    "Full frontend + backend + Playwright suite passes"
+  ],
+  "steps": [
+    { "step": 1, "description": "Find stubs", "details": "Search src/features/plans for fake data and placeholder status; replace with real API calls.", "pass": false },
+    { "step": 2, "description": "Walk the flow", "details": "agent-browser: set a goal, create a plan, confirm pace/status, update the target date, delete the plan. Screenshot each step.", "pass": false },
+    { "step": 3, "description": "Check states", "details": "Enter a past date and an out-of-range percent; confirm inline validation and no request.", "pass": false },
+    { "step": 4, "description": "Run full suite", "details": "Run backend tests, npm test, and the Playwright suite; fix failures.", "pass": false }
+  ],
+  "dependencies": ["TASK-15"],
+  "prerequisites": ["P-4"],
+  "estimatedComplexity": "medium",
+  "technicalNotes": ["Verification slice: fix gaps, do not add features."]
+}

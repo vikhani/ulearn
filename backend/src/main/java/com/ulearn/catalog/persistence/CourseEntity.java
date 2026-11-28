@@ -69,6 +69,10 @@ public class CourseEntity {
     this.name = name;
   }
 
+  public void setVisibility(CourseVisibility visibility) {
+    this.visibility = visibility;
+  }
+
   public void softDelete() {
     if (this.deletedAt == null) {
       this.deletedAt = Instant.now();

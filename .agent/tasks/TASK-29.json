@@ -1,0 +1,24 @@
+{
+  "id": "TASK-29",
+  "title": "FLOW-8 e2e: re-sync adds a lesson and marks one unavailable",
+  "category": "e2e",
+  "milestone": "M6",
+  "flows": ["FLOW-8"],
+  "description": "Playwright spec covering FLOW-8's happy path and one key error path against the running stack (stub profile).",
+  "acceptanceCriteria": [
+    "e2e/flow-8-resync.spec.ts covers: advance the fixture to add a video, re-sync, assert the new lesson appears and existing progress is preserved",
+    "Removing a video then re-syncing marks the lesson unavailable while retaining it",
+    "Error path: a route-mocked 503 on resync shows a retriable toast and leaves the list unchanged",
+    "Spec uses role/label selectors and no fixed timeouts",
+    "Full Playwright suite passes"
+  ],
+  "steps": [
+    { "step": 1, "description": "Write happy path", "details": "Sign in, open a fixture course, call the stub fixture endpoint to add a video, click Re-sync, assert the new lesson. Then remove a video, re-sync, assert unavailable.", "pass": false },
+    { "step": 2, "description": "Write error path", "details": "Use page.route to return 503 for the resync POST; assert the toast and unchanged list.", "pass": false },
+    { "step": 3, "description": "Run full suite", "details": "Run all Playwright specs; all must pass.", "pass": false }
+  ],
+  "dependencies": ["TASK-28"],
+  "prerequisites": ["P-4", "P-8"],
+  "estimatedComplexity": "medium",
+  "technicalNotes": ["Drive the fixture through the stub-only endpoint added in TASK-27."]
+}

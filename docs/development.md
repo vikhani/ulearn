@@ -23,29 +23,54 @@ openspec/   specifications and change proposals
 
 Copy `.env.example` to `.env` (the setup script does this). Variables:
 
-| Variable | Purpose |
-| --- | --- |
-| `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD` | Postgres database and credentials |
-| `YOUTUBE_API_KEY` | Server-side YouTube Data API key |
-| `BOOTSTRAP_USERNAME`, `BOOTSTRAP_PASSWORD` | Interim single-user credentials (ADR-0008) |
-| `CATALOG_FRESHNESS_THRESHOLD` | ISO-8601 duration before a Playlist snapshot is refreshed (default `PT168H`) |
-| `PROGRESS_COMPLETION_THRESHOLD` | Fraction of a Lesson's duration that marks it complete automatically (default `0.95`) |
-| `VITE_API_BASE_URL` | API base URL baked into the frontend build |
+| Variable                                   | Purpose                                                                               |
+| ------------------------------------------ | ------------------------------------------------------------------------------------- |
+| `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD`    | Postgres database and credentials                                                     |
+| `YOUTUBE_API_KEY`                          | Server-side YouTube Data API key                                                      |
+| `BOOTSTRAP_USERNAME`, `BOOTSTRAP_PASSWORD` | Interim single-user credentials (ADR-0008)                                            |
+| `CATALOG_FRESHNESS_THRESHOLD`              | ISO-8601 duration before a Playlist snapshot is refreshed (default `PT168H`)          |
+| `PROGRESS_COMPLETION_THRESHOLD`            | Fraction of a Lesson's duration that marks it complete automatically (default `0.95`) |
+| `VITE_API_BASE_URL`                        | API base URL baked into the frontend build                                            |
 
 Secrets live in `.env` (gitignored) and in GitHub Actions secrets for CI. Never commit them.
 
 ## Scripts
 
-| Command | Does |
-| --- | --- |
+| Command      | Does                                                             |
+| ------------ | ---------------------------------------------------------------- |
 | `make setup` | Checks tools, creates `.env`, installs backend and frontend deps |
-| `make build` | Builds backend and frontend |
-| `make test` | Runs backend tests (Testcontainers Postgres) and frontend tests |
-| `make lint` | Frontend lint + `openspec validate --strict` |
-| `make run` | `docker compose up --build` |
-| `make clean` | Removes build output, deps, containers, and volumes |
+| `make build` | Builds backend and frontend                                      |
+| `make test`  | Runs backend tests (Testcontainers Postgres) and frontend tests  |
+| `make lint`  | Frontend lint + `openspec validate --strict`                     |
+| `make run`   | `docker compose up --build`                                      |
+| `make clean` | Removes build output, deps, containers, and volumes              |
 
 Each script is idempotent and also runnable directly under `scripts/`.
+
+## Local development topology
+
+`npm run dev` at the repository root runs `scripts/dev.sh`, which starts Postgres with Compose,
+the Spring backend on `:8080`, and the Vite frontend on `:5173`. The frontend is a separate origin
+from the API; the browser talks to it through `VITE_API_BASE_URL` (default `http://localhost:8080`).
+Playwright and the agent harness point at the frontend origin (`http://localhost:5173`).
+
+`SPRING_PROFILES_ACTIVE=stub npm run dev` starts the backend on the stub YouTube fixtures documented
+in `docs/api/catalog.md`; course-flow Playwright specs expect that profile so they run without quota.
+
+## API reference
+
+Endpoint-level documentation for each capability lives under `docs/api/`:
+
+| Capability | Doc |
+| ---------- | --- |
+| Accounts (interim HTTP Basic) | `docs/api/accounts.md` |
+| Catalog (courses, playlist resolution, re-sync) | `docs/api/catalog.md` |
+| Progress (heartbeats, manual marks) | `docs/api/progress.md` |
+| Plans (goals and study plans) | `docs/api/plans.md` |
+| Compilations (bundles, weighted progress) | `docs/api/compilations.md` |
+
+Every endpoint requires authentication and scopes data to the authenticated owner. Errors use the
+`application/problem+json` envelope (`{ type, title, status, detail }`).
 
 ## Docker
 
@@ -61,12 +86,12 @@ All configuration comes from environment variables; no secrets are baked into im
 
 `.github/workflows/ci.yml` runs on pull requests and pushes to `main` with four jobs:
 
-| Job | Runs |
-| --- | --- |
-| `backend` | `./gradlew --no-daemon build` (Temurin 21, Gradle cache); fails on coverage below threshold, ArchUnit, Checkstyle, or formatting violations |
-| `frontend` | `npm ci`, `npm run lint`, `npm test` (coverage-enforced), `npm run build` |
-| `openspec` | installs `@fission-ai/openspec@1.17.0`, `openspec validate --strict` |
-| `docker` | `docker compose build` |
+| Job        | Runs                                                                                                                                        |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `backend`  | `./gradlew --no-daemon build` (Temurin 21, Gradle cache); fails on coverage below threshold, ArchUnit, Checkstyle, or formatting violations |
+| `frontend` | `npm ci`, `npm run lint`, `npm test` (coverage-enforced), `npm run build`                                                                   |
+| `openspec` | installs `@fission-ai/openspec@1.17.0`, `openspec validate --strict`                                                                        |
+| `docker`   | `docker compose build`                                                                                                                      |
 
 Both `backend` and `frontend` publish their coverage HTML as workflow artifacts (`backend-coverage`, `frontend-coverage`); the `backend` job also uploads the Checkstyle report (`backend-checkstyle`).
 
@@ -140,7 +165,7 @@ Rules whose packages do not exist yet (the capabilities, controllers, repositori
 
 The backend follows the [Google Java Style](https://google.github.io/styleguide/javaguide.html) through two complementary gates, both wired into `check`, so `./gradlew --no-daemon build` fails on a violation:
 
-- **Checkstyle** runs the *Google checks* bundled with Checkstyle (`google_checks.xml` from the pinned `toolVersion` in `backend/build.gradle.kts`), promoted from their default `warning` severity to `error`. `checkstyleMain` covers `src/main`, `checkstyleTest` covers `src/test`.
+- **Checkstyle** runs the _Google checks_ bundled with Checkstyle (`google_checks.xml` from the pinned `toolVersion` in `backend/build.gradle.kts`), promoted from their default `warning` severity to `error`. `checkstyleMain` covers `src/main`, `checkstyleTest` covers `src/test`.
 - **Spotless** runs [google-java-format](https://github.com/google/google-java-format), the reference formatter for the same rules, so fixes are mechanical and reproducible.
 
 Run locally (from `backend/`):
@@ -149,6 +174,6 @@ Run locally (from `backend/`):
 - Fix formatting automatically: `./gradlew --no-daemon spotlessApply`.
 - Reports land in `backend/build/reports/checkstyle/{main,test}.html`.
 
-Justified exemptions live in `backend/config/checkstyle/suppressions.xml`. Today it disables only the two Javadoc *presence* checks (`MissingJavadocMethod`, `MissingJavadocType`) — this codebase documents intent in names and tests rather than method-level Javadoc — while keeping Google's Javadoc *quality* rules. There is no `ignoreFailures` and no baseline: every remaining rule must pass.
+Justified exemptions live in `backend/config/checkstyle/suppressions.xml`. Today it disables only the two Javadoc _presence_ checks (`MissingJavadocMethod`, `MissingJavadocType`) — this codebase documents intent in names and tests rather than method-level Javadoc — while keeping Google's Javadoc _quality_ rules. There is no `ignoreFailures` and no baseline: every remaining rule must pass.
 
 The frontend keeps its existing ESLint gate (`npm run lint`).

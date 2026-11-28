@@ -1,0 +1,25 @@
+{
+  "id": "TASK-4",
+  "title": "Wire FLOW-1: guard to login to session to sign out, no mocks",
+  "category": "assembly",
+  "milestone": "M1",
+  "flows": ["FLOW-1"],
+  "description": "Walk FLOW-1 end to end against the real backend with no mocks: unauthenticated redirect, real Basic-auth sign in, session persistence across reload, and sign out. Remove any stubs or fixtures left by TASK-2/TASK-3.",
+  "acceptanceCriteria": [
+    "No mocked fetch, hard-coded identity, or TODO stub remains on the FLOW-1 code path",
+    "Redirect to /login preserves and restores the intended path after successful sign in",
+    "Reload keeps the session; sign out clears it and blocks protected routes",
+    "agent-browser walks the whole flow (redirect, sign in, reload, sign out) with a clean console and screenshots .agent/screenshots/TASK-4-{n}.png",
+    "Full frontend test suite passes"
+  ],
+  "steps": [
+    { "step": 1, "description": "Find stubs", "details": "Search auth/guard/layout files for mocked identities, placeholder handlers, and hard-coded users; replace with real calls.", "pass": false },
+    { "step": 2, "description": "Walk the flow", "details": "agent-browser: open a protected URL signed out, confirm the redirect; sign in with the bootstrap user; reload; confirm still signed in; sign out; confirm redirect. Screenshot each step.", "pass": false },
+    { "step": 3, "description": "Check states", "details": "Trigger 401 (wrong password) and a network failure (temporarily point VITE_API_BASE_URL at a dead port in a throwaway run) and confirm the specified inline/toast states.", "pass": false },
+    { "step": 4, "description": "Run full suite", "details": "Run npm test and the Playwright suite; fix any failures.", "pass": false }
+  ],
+  "dependencies": ["TASK-3"],
+  "prerequisites": ["P-4"],
+  "estimatedComplexity": "low",
+  "technicalNotes": ["This is a verification slice: fix gaps rather than add features."]
+}
