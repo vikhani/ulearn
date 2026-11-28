@@ -145,9 +145,11 @@ closes that gap by mutating production bytecode and checking whether the suite f
 - Thresholds are ratchets, not targets: `mutationThreshold = 70`, `coverageThreshold = 80` — kept below
   the current score and raised as the suite matures.
 - `pitest` is deliberately **not** wired into `build`/`check`, so the everyday build stays fast. It is
-  enforced as a dedicated step in the `backend` CI job (`.github/workflows/ci.yml`); the full run takes
-  well under a minute locally. If runtime grows, move it to a scheduled job or PIT's incremental
-  analysis (issue #14).
+  enforced as a dedicated step in the `backend` CI job (`.github/workflows/ci.yml`).
+- Runtime: `threads = 4` (matching the 4-vCPU CI runner) keeps the full scan at ~3.5 min (409 mutants),
+  under the ~5 min target (issue #40). PIT's incremental analysis was considered and rejected: it
+  hashes production classes only, so a test-only change (e.g. weakening an assertion) would reuse the
+  previous killed-mutant results and pass the gate — a false green.
 - Versions are pinned: `info.solidsoft.pitest` 1.19.0, PIT 1.22.1, `pitest-junit5-plugin` 1.2.2.
 
 ## Architecture tests
