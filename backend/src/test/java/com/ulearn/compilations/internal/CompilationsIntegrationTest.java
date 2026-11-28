@@ -21,7 +21,6 @@ import com.ulearn.catalog.persistence.PlaylistEntity;
 import com.ulearn.catalog.persistence.PlaylistRepository;
 import com.ulearn.catalog.youtube.ResolvedPlaylist;
 import com.ulearn.catalog.youtube.ResolvedVideo;
-import com.ulearn.catalog.youtube.YouTubeClient;
 import com.ulearn.compilations.persistence.CompilationEntity;
 import com.ulearn.compilations.persistence.CompilationRepository;
 import java.util.List;
@@ -31,7 +30,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,8 +47,6 @@ class CompilationsIntegrationTest extends BaseIntegrationTest {
   @Autowired UserRepository userRepository;
 
   @Autowired CompilationRepository compilationRepository;
-
-  @MockitoBean YouTubeClient youTubeClient;
 
   @AfterEach
   void clearSecurityContext() {
