@@ -44,19 +44,25 @@ Docker must be running for Testcontainers.
 - Small, focused commits with imperative, concise subjects; match the existing `git log` style.
 - No secret values or generated secrets in commits.
 
-## 6. Push and open a PR
+## 6. Review before opening the PR
+
+- Run the review subagent that matches the change — `code-reviewer-frontend` for frontend, `code-reviewer-java` for backend — against the finished diff, **before** pushing.
+- Resolve its findings first: fix them on the branch as new commits, or record the accepted risk. A clean review is the gate to the next step.
+- Scope the review prompt to the change and ask for critical bugs, security problems, and major inconsistencies.
+
+## 7. Push and open a PR
 
 - `git push -u origin <branch>`
 - `gh pr create --fill` (body follows `.github/pull_request_template.md`), or pass `--title`/`--body` explicitly.
 
-## 7. Review and respond
+## 8. Review and respond
 
 - Read feedback: `gh pr view <n> --comments`.
 - List review-comment ids: `gh api repos/{owner}/{repo}/pulls/<n>/comments --jq '.[] | {id, path, body}'`
 - Reply inline to a review comment: `gh api repos/{owner}/{repo}/pulls/<n>/comments/<comment-id>/replies -f body="..."`
 - Fold fixes into the same branch as new commits; don't rewrite history unless asked.
 
-## 8. Merge gate — only when CI is green
+## 9. Merge gate — only when CI is green
 
 - `gh pr checks <n>` must show no `fail` or `pending` (jobs: `backend`, `frontend`, `openspec`, `docker`, plus CodeQL).
 - Merge: `gh pr merge <n> --squash --delete-branch` (squash keeps `main` at one commit per PR).

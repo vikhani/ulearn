@@ -31,6 +31,7 @@ Signs a file needs splitting:
 
 - **One task per invocation.** When working from `.agent/tasks.json`, complete exactly one task, commit, and stop. Never batch multiple tasks.
 - **One task per branch, one PR per task.** Implement each task on its own branch cut from the current integration branch, and land it as its own pull request. Never mix multiple tasks in a single branch or PR.
+- **Review before opening a PR.** Run the matching `code-reviewer-frontend` or `code-reviewer-java` subagent on the finished change and resolve its findings before pushing.
 - **Delegate open-ended exploration.** For broad reconnaissance (surveying tasks, issues, build state, CI, specs, or how a subsystem works) or any investigation spanning many files, use the `explore` subagent instead of many direct read/grep/glob calls, to keep the main context lean. Reserve direct tools for reading a specific known file or a targeted symbol lookup.
 
 ## Code Style
