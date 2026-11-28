@@ -9,6 +9,7 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.UpdateTimestamp;
 
 /**
  * A user's credential, stored only as a salted one-way BCrypt hash. It is a one-to-one extension of
@@ -29,17 +30,16 @@ public class CredentialEntity {
   @Column(name = "password_hash", nullable = false)
   private String passwordHash;
 
+  @UpdateTimestamp
   @Column(name = "updated_at", nullable = false)
   private Instant updatedAt;
 
   public CredentialEntity(UUID userId, String passwordHash) {
     this.userId = userId;
     this.passwordHash = passwordHash;
-    this.updatedAt = Instant.now();
   }
 
   public void setPasswordHash(String passwordHash) {
     this.passwordHash = passwordHash;
-    this.updatedAt = Instant.now();
   }
 }

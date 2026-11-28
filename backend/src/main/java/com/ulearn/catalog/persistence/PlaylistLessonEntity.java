@@ -9,12 +9,12 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
 
 /**
  * A single video belonging to a Playlist snapshot. It is retained across re-syncs: a video no
@@ -24,9 +24,7 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
-@Table(
-    name = "playlist_lessons",
-    uniqueConstraints = @UniqueConstraint(columnNames = {"playlist_id", "video_id"}))
+@Table(name = "playlist_lessons")
 public class PlaylistLessonEntity {
 
   @Id
@@ -52,6 +50,7 @@ public class PlaylistLessonEntity {
   @Column(nullable = false)
   private boolean available;
 
+  @CreationTimestamp
   @Column(name = "created_at", nullable = false)
   private Instant createdAt;
 
@@ -63,7 +62,6 @@ public class PlaylistLessonEntity {
     this.position = position;
     this.durationSeconds = durationSeconds;
     this.available = true;
-    this.createdAt = Instant.now();
   }
 
   /** Reflects a video present again in the source playlist, restoring it as available. */

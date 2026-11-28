@@ -14,6 +14,7 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 /**
@@ -48,6 +49,7 @@ public class LessonProgressEntity {
   @Column(name = "manual_override", nullable = false)
   private boolean manualOverride;
 
+  @CreationTimestamp
   @Column(name = "created_at", nullable = false)
   private Instant createdAt;
 
@@ -61,7 +63,6 @@ public class LessonProgressEntity {
     this.state = ProgressState.IN_PROGRESS;
     this.maxWatchedSeconds = 0;
     this.manualOverride = false;
-    this.createdAt = Instant.now();
   }
 
   /**
