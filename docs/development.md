@@ -84,25 +84,31 @@ All configuration comes from environment variables; no secrets are baked into im
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on pull requests and pushes to `main` with four jobs:
+`.github/workflows/ci.yml` runs on pull requests and pushes to `main`. A lightweight `changes` job (`dorny/paths-filter`) classifies the changed paths, and each heavy job runs only when its paths change:
 
-| Job        | Runs                                                                                                                                        |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `backend`  | `./gradlew --no-daemon build` (Temurin 21, Gradle cache); fails on coverage below threshold, ArchUnit, Checkstyle, or formatting violations |
-| `frontend` | `npm ci`, `npm run lint`, `npm test` (coverage-enforced), `npm run build`                                                                   |
-| `openspec` | installs `@fission-ai/openspec@1.17.0`, `openspec validate --strict`                                                                        |
-| `docker`   | `docker compose build`                                                                                                                      |
+| Job            | Runs when                                                    | Does                                                                                                                                        |
+| -------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `changes`      | always                                                       | classifies changed paths into `backend`, `frontend`, `docker`, `openspec`, and `agent`                                                       |
+| `backend`      | `backend/**` changed                                         | `./gradlew --no-daemon build` (Temurin 21, Gradle cache); fails on coverage below threshold, ArchUnit, Checkstyle, or formatting violations |
+| `frontend`     | `frontend/**` changed                                        | `npm ci`, `npm run lint`, `npm test` (coverage-enforced), `npm run build`                                                                   |
+| `openspec`     | `openspec/**` changed                                        | installs `@fission-ai/openspec@1.17.0`, `openspec validate --strict`                                                                        |
+| `agent-config` | agent/tooling paths changed (see below)                      | `./scripts/validate-agent-config.sh`                                                                                                        |
+| `docker`       | `backend/**`, `frontend/**`, or `docker-compose.yml` changed | `docker compose build`                                                                                                                      |
+
+A job skipped by its `if` condition reports a **successful** status, so the required checks stay satisfied for changes that do not touch their paths — a skipped job does not leave a check pending. That is why the pipeline uses a change-detection job rather than workflow-level `paths`/`paths-ignore`, which would leave required checks pending and block merges.
+
+An **agent-only** pull request — one whose every changed file is under `.agent/**`, `.opencode/**`, `.claude/**`, `docs/agents/**`, or is one of the root agent files (`AGENTS.md`, `CLAUDE.md`, `RALPH.md`, `ralph.sh`, `opencode.json`, `.mcp.json`) — runs only `changes` and `agent-config`, well under a minute. `agent-config` validates the agent/tooling files: JSON and JSONC syntax, markdown frontmatter, file references from `AGENTS.md` and `docs/agents/*.md`, and obvious credentials. Run it locally with `./scripts/validate-agent-config.sh` (also part of `make lint`).
 
 Both `backend` and `frontend` publish their coverage HTML as workflow artifacts (`backend-coverage`, `frontend-coverage`); the `backend` job also uploads the Checkstyle report (`backend-checkstyle`).
 
 Additional free automations:
 
-- `.github/workflows/codeql.yml` — CodeQL analysis (Java + TypeScript)
+- `.github/workflows/codeql.yml` — CodeQL analysis (Java + TypeScript); skipped for agent-only and markdown-only changes
 - `.github/dependabot.yml` — weekly Gradle, npm, and Actions updates
 
 ### Required checks and secrets
 
-To gate merges, enable branch protection on `main` and require the four CI checks (`backend`, `frontend`, `openspec`, `docker`). This is free for public repositories.
+To gate merges, enable branch protection on `main` and require the CI checks (`backend`, `frontend`, `openspec`, `docker`, and `agent-config`). This is free for public repositories.
 
 Provide `YOUTUBE_API_KEY`, `BOOTSTRAP_USERNAME`, and `BOOTSTRAP_PASSWORD` as GitHub Actions secrets if any job needs them; the current jobs do not require secrets.
 

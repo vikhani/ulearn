@@ -9,4 +9,7 @@ echo "Linting frontend..."
 echo "Validating OpenSpec artifacts..."
 openspec validate --changes --strict
 
+echo "Validating agent configuration..."
+./scripts/validate-agent-config.sh
+
 echo "Lint complete."
