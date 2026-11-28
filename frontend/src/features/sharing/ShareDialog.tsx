@@ -18,7 +18,7 @@ import {
   useShares,
   useUpdateResourceVisibility,
 } from './api'
-import type { ShareResourceType, ShareVisibility } from './types'
+import type { Share, ShareResourceType, ShareVisibility } from './types'
 
 type ShareDialogProps = {
   open: boolean
@@ -59,6 +59,7 @@ export function ShareDialog({
     try {
       await updateVisibility.mutateAsync(next)
       setVisibilityOverride(next)
+      if (next === 'PRIVATE') setCreatedShare(null)
       toast.success(
         next === 'SHARED' ? 'Sharing turned on' : 'Sharing turned off',
       )

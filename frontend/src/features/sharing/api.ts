@@ -62,10 +62,15 @@ export function useUpdateResourceVisibility(
   return useMutation({
     mutationFn: (visibility: ShareVisibility) =>
       api.patch(`${resourcePath(type, resourceId)}`, { visibility }),
-    onSuccess: () =>
-      queryClient.invalidateQueries({
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
         queryKey: [type === 'COURSE' ? 'courses' : 'compilations'],
-      }),
+      })
+      // Going private revokes every link server-side, so refresh the active-link list too.
+      await queryClient.invalidateQueries({
+        queryKey: sharesQueryKey(type, resourceId),
+      })
+    },
   })
 }
 

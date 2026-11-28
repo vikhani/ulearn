@@ -136,6 +136,36 @@ describe('ShareDialog', () => {
     )
   })
 
+  it('refreshes the active links after making the resource private', async () => {
+    const user = userEvent.setup()
+    let shares: Share[] = [shareFixture({ resourceType: 'COURSE' })]
+    fetchMock.mockImplementation(
+      (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        const method = init?.method ?? 'GET'
+        if (url.endsWith('/api/courses/c1/shares')) {
+          return Promise.resolve(jsonResponse(shares))
+        }
+        if (url.endsWith('/api/courses/c1') && method === 'PATCH') {
+          shares = []
+          return Promise.resolve(
+            jsonResponse(courseFixture({ visibility: 'PRIVATE' })),
+          )
+        }
+        return Promise.resolve(jsonResponse([]))
+      },
+    )
+    renderDialog('SHARED')
+
+    expect(
+      await screen.findByRole('list', { name: 'Active share links' }),
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Private' }))
+
+    expect(await screen.findByText('No active links.')).toBeInTheDocument()
+  })
+
   it('shows the visibility controls reflecting the current state', async () => {
     mockShares(() => [])
     renderDialog('PRIVATE')

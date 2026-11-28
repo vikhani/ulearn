@@ -2,13 +2,22 @@
 
 `Current Status`
 =================
-**Last Updated:** 2026-11-28 21:30
-**Tasks Completed:** 23
-**Current Task:** TASK-23 Complete
+**Last Updated:** 2026-11-28 21:41
+**Tasks Completed:** 24
+**Current Task:** TASK-24 Complete
 
 ----------------------------------------------
 
 ## Session Log
+
+### 2026-11-28 — TASK-24: Wire FLOW-7 (share to anonymous view to revoke, no mocks)
+
+- Verification slice: grepped `src/features/sharing` for fake tokens/placeholder contents — every `mock`/`fixture` reference lives only in the two Vitest files; production sharing uses the real `api` client, so no stubs needed removing.
+- agent-browser walk with two sessions (owner + fresh anonymous browser): created a course link (`.agent/screenshots/TASK-24-1.png`), opened it anonymously — contents only, no progress/import, console clean (`TASK-24-2.png`); created a compilation link (`TASK-24-3.png`) and opened it anonymously (`TASK-24-4.png`); revoked the course link and reopened anonymously → 404 (`TASK-24-5.png`); renamed the compilation to "Smoke Bundle v2" and confirmed the still-active link reflected the new title (`TASK-24-6.png`); set the compilation private and reopened anonymously → 404 (`TASK-24-7.png`).
+- Fixed a gap found on the visibility path: `useUpdateResourceVisibility` now also invalidates the resource's shares query, and `ShareDialog` clears the one-time URL when going private — previously the dialog kept showing a revoked link after "Private" (the backend had already revoked it; verified `GET .../shares` empty and the public token 404). Added a Vitest case covering the refreshed active-link list.
+- Verified every acceptance path against the real stub backend with `curl`: create returns a `/s/<43-char base64url>` URL, public view excludes progress/owner data, revoke and private both 404 the token, and an owner rename is reflected on the next anonymous read.
+- Verification: backend `./gradlew build` passes (up-to-date); 170 Vitest tests pass; full Playwright suite (17 specs) passes; oxlint, prettier, and `tsc -b` clean.
+- Note (out of FLOW-7 scope, logged not coded): a compilation whose member Course has been soft-deleted makes `GET /api/compilations` return `404 Course not found` for the whole list. It surfaced only from leftover smoke data (the e2e `removeAllCourses` in an earlier spec deleted the member); in a clean CI run no compilation outlives its member courses, so the suite is unaffected. Left for a FLOW-6/catalog task.
 
 ### 2026-11-28 — TASK-23: Share links, visibility controls, and public read-only view (FLOW-7)
 
