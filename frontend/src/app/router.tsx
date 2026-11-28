@@ -1,5 +1,7 @@
 import { Navigate, type RouteObject } from 'react-router-dom'
 import { LoginPage } from '@/features/auth/LoginPage'
+import { CompilationDetailPage } from '@/features/compilations/CompilationDetailPage'
+import { CompilationsPage } from '@/features/compilations/CompilationsPage'
 import { CourseDetailPage } from '@/features/courses/CourseDetailPage'
 import { CourseListPage } from '@/features/courses/CourseListPage'
 import { PlansPage } from '@/features/plans/PlansPage'
@@ -29,8 +31,9 @@ export const routes: RouteObject[] = [
       { path: 'courses/:id', element: <CourseDetailPage /> },
       {
         path: 'compilations',
-        element: <PlaceholderPage title="Compilations" />,
+        element: <CompilationsPage />,
       },
+      { path: 'compilations/:id', element: <CompilationDetailPage /> },
       { path: 'plans', element: <PlansPage /> },
       { path: 'account', element: <PlaceholderPage title="Account" /> },
       { path: '*', element: <NotFoundPage /> },

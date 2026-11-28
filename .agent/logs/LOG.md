@@ -2,13 +2,24 @@
 
 `Current Status`
 =================
-**Last Updated:** 2026-11-28 20:50
-**Tasks Completed:** 18
-**Current Task:** TASK-18 Complete
+**Last Updated:** 2026-11-28 21:00
+**Tasks Completed:** 19
+**Current Task:** TASK-19 Complete
 
 ----------------------------------------------
 
 ## Session Log
+
+### 2026-11-28 — TASK-19: Compilation CRUD, members, and weighted progress
+
+- Backend `compilations` capability: Flyway `V6__compilations.sql` (`compilations` with `owner_id`/`title`/`visibility` default `PRIVATE`; `compilation_courses` with composite PK `(compilation_id, course_id)` and `position`, so a course appears at most once); `com.ulearn.compilations.{api,internal,persistence,web}` exposing `CompilationsService`, `CompilationView`, `CompilationCourseView`, `CompilationProgressView`, `CompilationVisibility`.
+- `CompilationService` resolves the owner via `CurrentUserProvider`, validates each member through `catalog.api.CourseCatalog` (foreign/missing course is a 404), rejects duplicates (409) and bad reorders (400), and computes weighted progress on read through `progress.api.ProgressTracking#getCourseProgress` (completed/total lessons summed across members, `null` when there are no lessons); `CompilationController` serves `GET/POST /api/compilations`, `GET/PATCH/DELETE /api/compilations/{id}`, `POST/DELETE /api/compilations/{id}/courses`, `PUT /api/compilations/{id}/courses/order`; `CompilationExceptionHandler` maps validation/conflict/not-found to `application/problem+json`. `compilations` was already listed in `ArchitectureTest`'s capabilities.
+- Deleting a compilation removes only its membership rows and never the member courses.
+- Frontend `src/features/compilations`: `api.ts` hooks (list/detail/create/update/delete/add/remove/reorder, member writes cache the updated compilation), `CompilationsPage` with a create dialog and weighted-progress cards, and `CompilationDetailPage` (rename, delete-with-confirm, weighted-progress panel, member add via a course picker, remove, and arrow reorder); replaced the `/compilations` `PlaceholderPage` route and added `/compilations/:id`.
+- Tests: `CompilationsIntegrationTest` covers every `course-compilations/spec.md` scenario (created/list, missing title 400, rename + visibility, add/remove/reorder, not-owned and duplicate adds, weighted progress, null when empty, owner-only listing, foreign/missing 404, invalid reorder, delete-keeps-courses); Vitest covers `api`, `CompilationsPage`, and `CompilationDetailPage`; added `src/test/compilations.ts` fixtures.
+- Verification: backend `./gradlew build` passes (118 tests, JaCoCo, spotless, checkstyle); 161 Vitest tests pass; full Playwright suite (14 tests) passes; oxlint, prettier, and `tsc` clean.
+- agent-browser smoke against the stub backend: created "Smoke Bundle", added two courses, reordered them (Practice above Study), marked two lessons to show the weighted "33% · 2 of 6 lessons" panel, then deleted the compilation and reset progress; console clean (Vite/React DevTools info only).
+- Screenshot: `.agent/screenshots/TASK-19-1.png` (detail page: weighted progress, ordered members, reorder/remove controls).
 
 ### 2026-11-28 — TASK-18: Document the plans and goals API
 

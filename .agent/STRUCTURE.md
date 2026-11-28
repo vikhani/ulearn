@@ -2,13 +2,13 @@
 
 ```
 backend/              Spring Boot API (Gradle, Java 21, Postgres + Flyway)
-  src/main/java/      Capability packages (accounts, catalog, progress, plans, common, config)
+  src/main/java/      Capability packages (accounts, catalog, progress, plans, compilations, common, config)
   src/main/resources/ Config, Flyway migrations, static assets
   src/test/java/      Unit and integration tests
 frontend/             React 19 + TypeScript SPA (Vite)
   src/app/            Route declarations and app wiring
   src/components/ui/  shadcn/ui primitives
-  src/features/      Feature modules (auth, courses, progress, plans)
+  src/features/      Feature modules (auth, courses, progress, plans, compilations)
   src/lib/            Shared frontend helpers
   src/shared/api/     Typed API client and error mapping
   src/shared/auth/    Session auth store
