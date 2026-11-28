@@ -33,6 +33,8 @@ Signs a file needs splitting:
 - **One task per branch, one PR per task.** Implement each task on its own branch cut from the current integration branch, and land it as its own pull request. Never mix multiple tasks in a single branch or PR.
 - **Review before opening a PR.** Run the matching `code-reviewer-frontend` or `code-reviewer-java` subagent on the finished change and resolve its findings before pushing.
 - **Delegate open-ended exploration.** For broad reconnaissance (surveying tasks, issues, build state, CI, specs, or how a subsystem works) or any investigation spanning many files, use the `explore` subagent instead of many direct read/grep/glob calls, to keep the main context lean. Reserve direct tools for reading a specific known file or a targeted symbol lookup.
+- **Resolve the ticket before the code.** When asked to fix an issue or bug **without details** (no number, repro, or file), find the ticket first with `gh` — `gh issue list --search "<keywords>"`, then `gh issue view <n>` (see `docs/agents/issue-tracker.md`). Start from the tracker, not from local files.
+- **Report blockers, don't improvise.** If the straightforward way you were asked to do something is unavailable (missing tool, permission, or command), stop and report the problem. Never silently substitute a different approach — for example, scanning local files when asked to read the issue tracker. This applies to subagents too: return the blocker instead of falling back.
 
 ## Code Style
 
