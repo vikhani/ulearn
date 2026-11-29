@@ -16,8 +16,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 /**
- * A share link. Only the SHA-256 hash of the token is persisted, so a leaked row cannot be used to
- * open the link. Revoking stamps {@code revoked_at}; a revoked link never resolves again.
+ * A share link. Only the SHA-256 hash of a generated token is persisted, so a leaked row cannot
+ * open its link. An owner-chosen slug is stored in plaintext because it must resolve directly and
+ * is unique among links. Revoking stamps {@code revoked_at}; a revoked link stops resolving.
  */
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -31,6 +32,9 @@ public class ShareEntity {
 
   @Column(name = "token_hash", nullable = false, unique = true)
   private String tokenHash;
+
+  @Column(name = "slug")
+  private String slug;
 
   @Enumerated(EnumType.STRING)
   @Column(name = "resource_type", nullable = false)
@@ -50,11 +54,13 @@ public class ShareEntity {
 
   public ShareEntity(
       String tokenHash,
+      String slug,
       ShareResourceType resourceType,
       UUID resourceId,
       UUID ownerId,
       Instant createdAt) {
     this.tokenHash = tokenHash;
+    this.slug = slug;
     this.resourceType = resourceType;
     this.resourceId = resourceId;
     this.ownerId = ownerId;

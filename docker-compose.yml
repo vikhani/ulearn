@@ -24,6 +24,7 @@ services:
       YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
       BOOTSTRAP_USERNAME: ${BOOTSTRAP_USERNAME:-admin}
       BOOTSTRAP_PASSWORD: ${BOOTSTRAP_PASSWORD:-change-me}
+      SHARING_URL_BASE: ${SHARING_URL_BASE:-}
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     depends_on:

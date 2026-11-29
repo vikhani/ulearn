@@ -14,6 +14,8 @@ import com.ulearn.compilations.api.CompilationNotFoundException;
 import com.ulearn.compilations.api.CompilationVisibility;
 import com.ulearn.compilations.api.CompilationVisibilityChanged;
 import com.ulearn.compilations.api.CompilationsService;
+import com.ulearn.config.SharingProperties;
+import com.ulearn.sharing.api.DuplicateShareLinkException;
 import com.ulearn.sharing.api.PublicCompilationCourseView;
 import com.ulearn.sharing.api.PublicCompilationView;
 import com.ulearn.sharing.api.PublicCourseView;
@@ -21,6 +23,7 @@ import com.ulearn.sharing.api.PublicLessonView;
 import com.ulearn.sharing.api.PublicShareView;
 import com.ulearn.sharing.api.ShareNotFoundException;
 import com.ulearn.sharing.api.ShareResourceType;
+import com.ulearn.sharing.api.ShareValidationException;
 import com.ulearn.sharing.api.ShareView;
 import com.ulearn.sharing.api.SharingService;
 import com.ulearn.sharing.persistence.ShareEntity;
@@ -28,18 +31,18 @@ import com.ulearn.sharing.persistence.ShareRepository;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Creates and revokes share links for the authenticated owner and resolves tokens anonymously. A
- * token is hashed before it touches the database and unknown, revoked, and private resources are
- * all reported as not found so a probe reveals nothing.
+ * Creates and revokes share links for the authenticated owner and resolves them anonymously. A
+ * generated token is hashed before it touches the database; an optional owner-chosen slug is stored
+ * in plaintext so it can resolve directly. Unknown, revoked, and private resources are all reported
+ * as not found so a probe reveals nothing.
  */
 @Service
-@RequiredArgsConstructor
 class ShareService implements SharingService {
 
   private static final String SHARE_PATH = "/s/";
@@ -49,25 +52,41 @@ class ShareService implements SharingService {
   private final CompilationsService compilationsService;
   private final CompilationContents compilationContents;
   private final CurrentUserProvider currentUserProvider;
+  private final SharingProperties sharingProperties;
 
-  @Override
-  @Transactional
-  public ShareView createCourseShare(UUID courseId) {
-    UUID ownerId = currentOwnerId();
-    CourseContentsView course = courseCatalog.getCourseContents(courseId);
-    requireCourseOwner(course, ownerId);
-    courseCatalog.updateCourse(courseId, null, CourseVisibility.SHARED);
-    return createShare(ShareResourceType.COURSE, courseId, ownerId);
+  ShareService(
+      ShareRepository shareRepository,
+      CourseCatalog courseCatalog,
+      CompilationsService compilationsService,
+      CompilationContents compilationContents,
+      CurrentUserProvider currentUserProvider,
+      SharingProperties sharingProperties) {
+    this.shareRepository = shareRepository;
+    this.courseCatalog = courseCatalog;
+    this.compilationsService = compilationsService;
+    this.compilationContents = compilationContents;
+    this.currentUserProvider = currentUserProvider;
+    this.sharingProperties = sharingProperties;
   }
 
   @Override
   @Transactional
-  public ShareView createCompilationShare(UUID compilationId) {
+  public ShareView createCourseShare(UUID courseId, String slug) {
+    UUID ownerId = currentOwnerId();
+    CourseContentsView course = courseCatalog.getCourseContents(courseId);
+    requireCourseOwner(course, ownerId);
+    courseCatalog.updateCourse(courseId, null, CourseVisibility.SHARED);
+    return createShare(ShareResourceType.COURSE, courseId, ownerId, slug);
+  }
+
+  @Override
+  @Transactional
+  public ShareView createCompilationShare(UUID compilationId, String slug) {
     UUID ownerId = currentOwnerId();
     CompilationContentsView compilation = compilationContents.getCompilationContents(compilationId);
     requireCompilationOwner(compilation, ownerId);
     compilationsService.updateCompilation(compilationId, null, CompilationVisibility.SHARED);
-    return createShare(ShareResourceType.COMPILATION, compilationId, ownerId);
+    return createShare(ShareResourceType.COMPILATION, compilationId, ownerId, slug);
   }
 
   @Override
@@ -98,13 +117,14 @@ class ShareService implements SharingService {
 
   @Override
   @Transactional(readOnly = true)
-  public PublicShareView getPublicShare(String token) {
-    if (token == null || token.isBlank()) {
+  public PublicShareView getPublicShare(String link) {
+    if (link == null || link.isBlank()) {
       throw new ShareNotFoundException("Share not found");
     }
     ShareEntity share =
         shareRepository
-            .findByTokenHashAndRevokedAtIsNull(ShareTokens.hash(token))
+            .findBySlugIgnoreCaseAndRevokedAtIsNull(link)
+            .or(() -> shareRepository.findByTokenHashAndRevokedAtIsNull(ShareTokens.hash(link)))
             .orElseThrow(() -> new ShareNotFoundException("Share not found"));
     return switch (share.getResourceType()) {
       case COURSE -> publicCourse(share.getResourceId());
@@ -129,12 +149,48 @@ class ShareService implements SharingService {
     }
   }
 
-  private ShareView createShare(ShareResourceType type, UUID resourceId, UUID ownerId) {
+  private ShareView createShare(
+      ShareResourceType type, UUID resourceId, UUID ownerId, String rawSlug) {
+    String slug = resolveSlug(rawSlug);
     String token = ShareTokens.generate();
     ShareEntity share =
-        shareRepository.save(
-            new ShareEntity(ShareTokens.hash(token), type, resourceId, ownerId, Instant.now()));
-    return new ShareView(share.getId(), type, resourceId, SHARE_PATH + token, share.getCreatedAt());
+        saveShare(
+            new ShareEntity(
+                ShareTokens.hash(token), slug, type, resourceId, ownerId, Instant.now()));
+    String link = slug != null ? slug : token;
+    return new ShareView(
+        share.getId(), type, resourceId, shareUrl(link), slug, share.getCreatedAt());
+  }
+
+  /** Flushes so a duplicate slug surfaces here and maps to 409 rather than an unhandled 500. */
+  private ShareEntity saveShare(ShareEntity share) {
+    try {
+      return shareRepository.saveAndFlush(share);
+    } catch (DataIntegrityViolationException ex) {
+      throw new DuplicateShareLinkException("That share link is already taken");
+    }
+  }
+
+  /** Validates and reserves an owner-chosen slug, or returns null to generate a token instead. */
+  private String resolveSlug(String rawSlug) {
+    String slug = ShareTokens.normalizeSlug(rawSlug);
+    if (slug == null) {
+      return null;
+    }
+    if (!ShareTokens.isValidSlug(slug)) {
+      throw new ShareValidationException(
+          "A share link must be 3-32 characters of letters, numbers, '-' or '_'");
+    }
+    if (shareRepository.existsBySlugIgnoreCaseAndRevokedAtIsNull(slug)) {
+      throw new DuplicateShareLinkException("That share link is already taken");
+    }
+    return slug;
+  }
+
+  private String shareUrl(String link) {
+    String path = SHARE_PATH + link;
+    String base = sharingProperties.getUrlBase();
+    return base == null || base.isBlank() ? path : base.replaceAll("/+$", "") + path;
   }
 
   private List<ShareView> listShares(ShareResourceType type, UUID resourceId) {
@@ -146,7 +202,8 @@ class ShareService implements SharingService {
                 share.getId(),
                 share.getResourceType(),
                 share.getResourceId(),
-                null,
+                share.getSlug() == null ? null : shareUrl(share.getSlug()),
+                share.getSlug(),
                 share.getCreatedAt()))
         .toList();
   }

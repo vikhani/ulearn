@@ -203,6 +203,7 @@ class SharingIntegrationTest extends BaseIntegrationTest {
         shareRepository.save(
             new ShareEntity(
                 ShareTokens.hash("foreign-token"),
+                null,
                 ShareResourceType.COURSE,
                 foreignCourseId,
                 foreignCourseOwnerId(foreignCourseId),
@@ -334,6 +335,72 @@ class SharingIntegrationTest extends BaseIntegrationTest {
     assertThat(loadCourse(otherCourseId).getVisibility()).isEqualTo(CourseVisibility.PRIVATE);
   }
 
+  @Test
+  void createsCourseShareWithCustomSlug() throws Exception {
+    UUID courseId = addCourse(COURSE_PLAYLIST, video("s1", "Intro", 0, 90));
+
+    postShare("/api/courses/" + courseId + "/shares", "my-course")
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.url").value("/s/my-course"))
+        .andExpect(jsonPath("$.slug").value("my-course"));
+
+    mockMvc
+        .perform(get("/api/public/shares/my-course"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.course.name").value("Shared " + COURSE_PLAYLIST));
+
+    mockMvc
+        .perform(get("/api/courses/" + courseId + "/shares").with(basic()))
+        .andExpect(jsonPath("$[0].slug").value("my-course"))
+        .andExpect(jsonPath("$[0].url").value("/s/my-course"));
+  }
+
+  @Test
+  void blankSlugFallsBackToGeneratedToken() throws Exception {
+    UUID courseId = addCourse(COURSE_PLAYLIST, video("s1", "Intro", 0, 90));
+
+    postShare("/api/courses/" + courseId + "/shares", "  ")
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.slug").isEmpty())
+        .andExpect(jsonPath("$.url").value(matchesPattern("^/s/[A-Za-z0-9_-]{43}$")));
+  }
+
+  @Test
+  void rejectsDuplicateSlugsCaseInsensitively() throws Exception {
+    UUID courseId = addCourse(COURSE_PLAYLIST, video("s1", "Intro", 0, 90));
+    postShare("/api/courses/" + courseId + "/shares", "MyLink").andExpect(status().isCreated());
+
+    postShare("/api/courses/" + courseId + "/shares", "mylink")
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.title").value("Share link taken"));
+  }
+
+  @Test
+  void rejectsInvalidSlugs() throws Exception {
+    UUID courseId = addCourse(COURSE_PLAYLIST, video("s1", "Intro", 0, 90));
+    for (String slug : List.of("ab", "has space", "api", "bad/slash", "A".repeat(33))) {
+      postShare("/api/courses/" + courseId + "/shares", slug)
+          .andExpect(status().isBadRequest())
+          .andExpect(jsonPath("$.title").value("Invalid share link"));
+    }
+  }
+
+  @Test
+  void revokedCustomSlugStopsResolving() throws Exception {
+    UUID courseId = addCourse(COURSE_PLAYLIST, video("s1", "Intro", 0, 90));
+    MvcResult result =
+        postShare("/api/courses/" + courseId + "/shares", "revoke-me")
+            .andExpect(status().isCreated())
+            .andReturn();
+    UUID shareId =
+        UUID.fromString(JsonPath.read(result.getResponse().getContentAsString(), "$.id"));
+
+    mockMvc
+        .perform(delete("/api/shares/" + shareId).with(basic()))
+        .andExpect(status().isNoContent());
+    mockMvc.perform(get("/api/public/shares/revoke-me")).andExpect(status().isNotFound());
+  }
+
   private SharedLink shareCourse(UUID courseId) throws Exception {
     MvcResult result =
         postShare("/api/courses/" + courseId + "/shares")
@@ -358,6 +425,14 @@ class SharingIntegrationTest extends BaseIntegrationTest {
 
   private ResultActions postShare(String path) throws Exception {
     return mockMvc.perform(post(path).with(basic()));
+  }
+
+  private ResultActions postShare(String path, String slug) throws Exception {
+    return mockMvc.perform(
+        post(path)
+            .with(basic())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"link\":\"" + slug + "\"}"));
   }
 
   private CourseEntity loadCourse(UUID courseId) {
