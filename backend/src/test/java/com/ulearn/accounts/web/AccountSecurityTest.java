@@ -18,6 +18,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * Exercises the account security rules. The extra {@code @Import} registers a test-only controller
+ * that exercises {@code OwnershipGuard}, which gives this class its own cached context on top of
+ * the shared {@link com.ulearn.BaseIntegrationTest} one.
+ */
 @Import(AccountSecurityTest.OwnedResourceTestConfig.class)
 class AccountSecurityTest extends BaseIntegrationTest {
 

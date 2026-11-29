@@ -115,7 +115,8 @@ Provide `YOUTUBE_API_KEY`, `BOOTSTRAP_USERNAME`, and `BOOTSTRAP_PASSWORD` as Git
 ## Testing notes
 
 - Backend integration tests use Testcontainers, so Docker must be running.
-- Extend `com.ulearn.BaseIntegrationTest` for backend integration tests rather than repeating `@SpringBootTest`/`@AutoConfigureMockMvc`/`@ActiveProfiles`/`@Import(TestcontainersConfiguration.class)`. The shared annotations keep tests on one cached application context; subclasses add `@Transactional` when they need rollback and `@MockitoBean` for collaborators. Tests that need genuinely different configuration (for example explicit properties or extra `@Import`s) may still extend the base and add those annotations, but avoid declaring a new context when the base would do.
+- Extend `com.ulearn.BaseIntegrationTest` for backend integration tests rather than repeating `@SpringBootTest`/`@AutoConfigureMockMvc`/`@ActiveProfiles`/`@Import(TestcontainersConfiguration.class)`. The shared annotations keep tests on one cached application context, and the base also carries the shared `@MockitoBean YouTubeClient` so mocking does not split the suite onto a second context. Subclasses add `@Transactional` when they need rollback.
+- Two tests intentionally declare their own context on top of the shared one, because they need configuration the common case does not: `AccountSecurityTest` adds a test-only controller via `@Import`, and `BootstrapSecretLoggingTest` overrides `ulearn.bootstrap.password` so it can capture the startup output and assert the secret is never logged. Keep any new context-bearing variation to a documented, genuinely necessary case like these.
 - Frontend tests use Vitest with Testing Library and jsdom.
 
 ## Coverage gates

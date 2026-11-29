@@ -14,14 +14,12 @@ import com.ulearn.catalog.persistence.PlaylistEntity;
 import com.ulearn.catalog.persistence.PlaylistRepository;
 import com.ulearn.catalog.youtube.ResolvedPlaylist;
 import com.ulearn.catalog.youtube.ResolvedVideo;
-import com.ulearn.catalog.youtube.YouTubeClient;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
 
 @Transactional
@@ -34,8 +32,6 @@ class PlaylistSnapshotServiceTest extends BaseIntegrationTest {
   @Autowired CourseRepository courseRepository;
 
   @Autowired UserRepository userRepository;
-
-  @MockitoBean YouTubeClient youTubeClient;
 
   @Test
   void reusesFreshSnapshotWithoutSecondApiCall() {
