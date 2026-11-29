@@ -2,13 +2,21 @@
 
 `Current Status`
 =================
-**Last Updated:** 2026-11-28 21:41
-**Tasks Completed:** 24
-**Current Task:** TASK-24 Complete
+**Last Updated:** 2026-11-29 11:45
+**Tasks Completed:** 25
+**Current Task:** TASK-25 Complete
 
 ----------------------------------------------
 
 ## Session Log
+
+### 2026-11-29 — TASK-25: FLOW-7 e2e (share, anonymous view, revoke returns 404)
+
+- Extended `tests/flow-7-sharing.spec.ts` with the spec's missing error path: a fresh `browser.newContext()` (no cookies/credentials) opens `/s/this-token-does-not-exist` and asserts the not-found heading `This link isn't available`. The existing happy-path test already covered create → open anonymously (contents only, no progress/import) → revoke → 404.
+- Role/label selectors throughout, no fixed timeouts; the anonymous visitor runs in its own context so the owner session cannot leak in.
+- Verification: full Playwright suite passes (18 specs: auth, add-course, study, manual-progress, plans, compilations, sharing, smoke); backend `./gradlew --no-daemon test` BUILD SUCCESSFUL; 171 Vitest tests pass (92.31% statements); `tsc -b` and `oxlint` clean. Root-level specs are not covered by Prettier (config lives in `frontend/`), so the file keeps the existing single-quote/no-semicolon style.
+- Smoke: Playwright MCP (agent-browser CLI not installed) opened `/s/this-token-does-not-exist` — the not-found state renders, the only console entry is the expected 404 from the public-share fetch. Screenshot: `.agent/screenshots/TASK-25-1.png`.
+- Note: the full suite initially failed in FLOW-6 because the local dev DB still held the orphaned "Agentic Development" compilation whose member Course had been soft-deleted (the exact latent issue logged under TASK-24). Removed that leftover smoke membership; the suite then passes. The underlying FLOW-6/catalog gap is unchanged and still tracked for a follow-up, not fixed here.
 
 ### 2026-11-28 — TASK-24: Wire FLOW-7 (share to anonymous view to revoke, no mocks)
 
