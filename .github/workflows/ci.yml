@@ -65,9 +65,22 @@ jobs:
       - name: Test backend
         working-directory: backend
         run: ./gradlew --no-daemon build
+      - name: Restore PIT history
+        if: github.ref != 'refs/heads/main'
+        uses: actions/cache/restore@v4
+        with:
+          path: backend/build/pitHistory.txt
+          key: pitest-history-pr-${{ github.run_id }}
+          restore-keys: pitest-history-main-
       - name: Mutation testing (PIT)
         working-directory: backend
         run: ./gradlew --no-daemon pitest
+      - name: Save PIT history
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v4
+        with:
+          path: backend/build/pitHistory.txt
+          key: pitest-history-main-${{ github.run_id }}
       - name: Upload backend coverage
         if: always()
         uses: actions/upload-artifact@v7
