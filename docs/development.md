@@ -152,10 +152,15 @@ closes that gap by mutating production bytecode and checking whether the suite f
   the current score and raised as the suite matures.
 - `pitest` is deliberately **not** wired into `build`/`check`, so the everyday build stays fast. It is
   enforced as a dedicated step in the `backend` CI job (`.github/workflows/ci.yml`).
-- Runtime: `threads = 4` (matching the 4-vCPU CI runner) keeps the full scan at ~3.5 min (409 mutants),
-  under the ~5 min target (issue #40). PIT's incremental analysis was considered and rejected: it
-  hashes production classes only, so a test-only change (e.g. weakening an assertion) would reuse the
-  previous killed-mutant results and pass the gate — a false green.
+- Runtime: `threads = 4` (matching the 4-vCPU CI runner) plus PIT's incremental analysis
+  (`enableDefaultIncrementalAnalysis = true`) keep the per-PR loop bounded by the diff (issue #40).
+  A full scan is the expensive path — the reopened issue #40 measured ~12 min on the CI runner — so
+  the `backend` CI job runs a full scan on `main` (which regenerates the history) and PRs restore that
+  history and re-mutate only the classes they change. The history file is `backend/build/pitHistory.txt`.
+- Incremental analysis is safe here: PIT's history hashes **both** the class under test and its
+  covering tests, so weakening an assertion (a test-only change) invalidates the affected mutants and
+  re-runs them — it cannot reuse a previous green. The `main` full scan guards against any drift in
+  PIT's "strongest dependency" heuristic.
 - Versions are pinned: `info.solidsoft.pitest` 1.19.0, PIT 1.22.1, `pitest-junit5-plugin` 1.2.2.
 
 ## Architecture tests

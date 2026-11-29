@@ -146,7 +146,9 @@ tasks.named("check") {
 // CI job) rather than being folded into `check`, so the everyday build stays fast. `targetClasses`
 // covers the capability packages; generated/Lombok code and the Spring Boot bootstrap are excluded.
 // Thresholds are a ratchet, set below the current score, and should be raised as the suite matures
-// (issue #14). `threads` is tuned to the 4-vCPU CI runner to keep the per-PR run under ~5 min (#40).
+// (issue #14). `threads` is tuned to the 4-vCPU CI runner and `enableDefaultIncrementalAnalysis`
+// re-mutates only changed classes via `build/pitHistory.txt`, which CI caches from main so PRs reuse
+// a full-scan baseline (#40).
 pitest {
 	pitestVersion = "1.22.1"
 	junit5PluginVersion = "1.2.2"
@@ -160,6 +162,7 @@ pitest {
 	timestampedReports = false
 	failWhenNoMutations = false
 	threads = 4
+	enableDefaultIncrementalAnalysis = true
 	mutationThreshold = 70
 	coverageThreshold = 80
 }
