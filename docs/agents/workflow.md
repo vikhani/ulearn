@@ -64,7 +64,7 @@ Docker must be running for Testcontainers.
 
 ## 9. Merge gate — only when CI is green
 
-- `gh pr checks <n>` must show no `fail` or `pending` (jobs: `backend`, `frontend`, `openspec`, `docker`, plus CodeQL).
+- `gh pr checks <n>` must show no `fail` or `pending`. A source change runs `backend`, `frontend`, `openspec`, and `docker` (plus CodeQL); an agent-only change runs only `changes` and `agent-config`. Jobs skipped because their paths did not change report success, so a green run is enough.
 - Merge: `gh pr merge <n> --squash --delete-branch` (squash keeps `main` at one commit per PR).
 - Then `git fetch --prune` and `git checkout main && git pull`.
 

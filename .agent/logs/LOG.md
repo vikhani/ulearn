@@ -3,7 +3,7 @@
 `Current Status`
 =================
 **Last Updated:** 2026-11-29 12:10
-**Tasks Completed:** 25
+**Tasks Completed:** 26
 **Current Task:** TASK-33 Complete
 
 ----------------------------------------------
@@ -19,6 +19,14 @@
 - Tests: `SharingIntegrationTest` (create-by-alias, anonymous reopen, case-insensitive duplicate 409, invalid 400, revoked alias 404, blank→token) and a new `ShareServiceTest` (absolute vs relative url, slug validation, duplicate). Vitest adds custom-slug creation + list display (173 pass). Playwright adds an alias happy-path + duplicate test (18 pass). `./gradlew build`, `tsc -b`, `oxlint`, and `openspec validate --changes --strict` all clean.
 - Docs: added a `sharing` spec requirement "Custom share link alias" and clarified the unguessable-token scenario; new `docs/adr/0010-custom-share-link-aliases.md` records that aliases are guessable by design and expose contents only (ADR-0002).
 - Smoke: signed in, created `smoke-link-…` via the dialog (`TASK-33-1.png`), opened it in a fresh anonymous context — read-only contents, no progress, console clean (`TASK-33-2.png`). Wire check via `curl`: create 201 with `slug`, list includes it, duplicate 409, invalid 400, public 200 with no progress.
+
+### 2026-11-29 — TASK-25: FLOW-7 e2e (share, anonymous view, revoke returns 404)
+
+- Extended `tests/flow-7-sharing.spec.ts` with the spec's missing error path: a fresh `browser.newContext()` (no cookies/credentials) opens `/s/this-token-does-not-exist` and asserts the not-found heading `This link isn't available`. The existing happy-path test already covered create → open anonymously (contents only, no progress/import) → revoke → 404.
+- Role/label selectors throughout, no fixed timeouts; the anonymous visitor runs in its own context so the owner session cannot leak in.
+- Verification: full Playwright suite passes (18 specs: auth, add-course, study, manual-progress, plans, compilations, sharing, smoke); backend `./gradlew --no-daemon test` BUILD SUCCESSFUL; 171 Vitest tests pass (92.31% statements); `tsc -b` and `oxlint` clean. Root-level specs are not covered by Prettier (config lives in `frontend/`), so the file keeps the existing single-quote/no-semicolon style.
+- Smoke: Playwright MCP (agent-browser CLI not installed) opened `/s/this-token-does-not-exist` — the not-found state renders, the only console entry is the expected 404 from the public-share fetch. Screenshot: `.agent/screenshots/TASK-25-1.png`.
+- Note: the full suite initially failed in FLOW-6 because the local dev DB still held the orphaned "Agentic Development" compilation whose member Course had been soft-deleted (the exact latent issue logged under TASK-24). Removed that leftover smoke membership; the suite then passes. The underlying FLOW-6/catalog gap is unchanged and still tracked for a follow-up, not fixed here.
 
 ### 2026-11-28 — TASK-24: Wire FLOW-7 (share to anonymous view to revoke, no mocks)
 

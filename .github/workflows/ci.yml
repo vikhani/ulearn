@@ -10,7 +10,50 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+      docker: ${{ steps.filter.outputs.docker }}
+      openspec: ${{ steps.filter.outputs.openspec }}
+      agent: ${{ steps.filter.outputs.agent }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            backend:
+              - 'backend/**'
+            frontend:
+              - 'frontend/**'
+            docker:
+              - 'backend/**'
+              - 'frontend/**'
+              - 'docker-compose.yml'
+            openspec:
+              - 'openspec/**'
+            agent:
+              - '.agent/**'
+              - '.opencode/**'
+              - '.claude/**'
+              - 'docs/agents/**'
+              - 'AGENTS.md'
+              - 'CLAUDE.md'
+              - 'RALPH.md'
+              - 'ralph.sh'
+              - 'opencode.json'
+              - '.mcp.json'
+
   backend:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -22,9 +65,22 @@ jobs:
       - name: Test backend
         working-directory: backend
         run: ./gradlew --no-daemon build
+      - name: Restore PIT history
+        if: github.ref != 'refs/heads/main'
+        uses: actions/cache/restore@v4
+        with:
+          path: backend/build/pitHistory.txt
+          key: pitest-history-pr-${{ github.run_id }}
+          restore-keys: pitest-history-main-
       - name: Mutation testing (PIT)
         working-directory: backend
         run: ./gradlew --no-daemon pitest
+      - name: Save PIT history
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v4
+        with:
+          path: backend/build/pitHistory.txt
+          key: pitest-history-main-${{ github.run_id }}
       - name: Upload backend coverage
         if: always()
         uses: actions/upload-artifact@v7
@@ -48,6 +104,8 @@ jobs:
           if-no-files-found: ignore
 
   frontend:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -77,6 +135,8 @@ jobs:
         run: npm run build
 
   openspec:
+    needs: changes
+    if: needs.changes.outputs.openspec == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -88,7 +148,18 @@ jobs:
       - name: Validate artifacts
         run: openspec validate --changes --strict
 
+  agent-config:
+    needs: changes
+    if: needs.changes.outputs.agent == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate agent configuration
+        run: ./scripts/validate-agent-config.sh
+
   docker:
+    needs: changes
+    if: needs.changes.outputs.docker == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

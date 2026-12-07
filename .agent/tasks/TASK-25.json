@@ -13,9 +13,9 @@
     "Full Playwright suite passes"
   ],
   "steps": [
-    { "step": 1, "description": "Write happy path", "details": "Sign in, create a share for a course, capture the URL, open it in a new context, assert contents and absence of progress, revoke, reopen → 404.", "pass": false },
-    { "step": 2, "description": "Write error path", "details": "Open /s/invalid-token and assert the not-found state.", "pass": false },
-    { "step": 3, "description": "Run full suite", "details": "Run all Playwright specs; all must pass.", "pass": false }
+    { "step": 1, "description": "Write happy path", "details": "Sign in, create a share for a course, capture the URL, open it in a new context, assert contents and absence of progress, revoke, reopen → 404.", "pass": true },
+    { "step": 2, "description": "Write error path", "details": "Open /s/invalid-token and assert the not-found state.", "pass": true },
+    { "step": 3, "description": "Run full suite", "details": "Run all Playwright specs; all must pass.", "pass": true }
   ],
   "dependencies": ["TASK-24"],
   "prerequisites": ["P-4", "P-8"],

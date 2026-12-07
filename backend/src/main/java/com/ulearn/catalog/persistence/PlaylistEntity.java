@@ -17,6 +17,7 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
 
 /**
  * The globally stored snapshot of a YouTube playlist and its ordered lessons. It is shared across
@@ -42,6 +43,7 @@ public class PlaylistEntity {
   @Column(name = "last_synced_at", nullable = false)
   private Instant lastSyncedAt;
 
+  @CreationTimestamp
   @Column(name = "created_at", nullable = false)
   private Instant createdAt;
 
@@ -52,9 +54,7 @@ public class PlaylistEntity {
   public PlaylistEntity(String youtubePlaylistId, String title) {
     this.youtubePlaylistId = youtubePlaylistId;
     this.title = title;
-    Instant now = Instant.now();
-    this.lastSyncedAt = now;
-    this.createdAt = now;
+    this.lastSyncedAt = Instant.now();
   }
 
   public void rename(String title) {

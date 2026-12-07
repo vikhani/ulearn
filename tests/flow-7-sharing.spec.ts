@@ -113,4 +113,16 @@ test.describe('FLOW-7: share a course and view it publicly', () => {
       page.getByText('That share link is already taken'),
     ).toBeVisible()
   })
+
+  test('shows a not-found page for an unknown token', async ({ browser }) => {
+    const anonymous = await browser.newContext()
+    const anonymousPage = await anonymous.newPage()
+
+    await anonymousPage.goto('/s/this-token-does-not-exist')
+    await expect(
+      anonymousPage.getByRole('heading', { name: "This link isn't available" }),
+    ).toBeVisible()
+
+    await anonymous.close()
+  })
 })

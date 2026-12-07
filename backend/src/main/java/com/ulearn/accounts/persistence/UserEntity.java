@@ -12,6 +12,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
 
 /**
  * An identified user that owns Courses, plans, compilations, and shares. Under the staged
@@ -34,12 +35,12 @@ public class UserEntity {
   @Column(name = "display_name")
   private String displayName;
 
+  @CreationTimestamp
   @Column(name = "created_at", nullable = false)
   private Instant createdAt;
 
   public UserEntity(String username, String displayName) {
     this.username = username;
     this.displayName = displayName;
-    this.createdAt = Instant.now();
   }
 }

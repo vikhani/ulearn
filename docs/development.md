@@ -85,32 +85,39 @@ All configuration comes from environment variables; no secrets are baked into im
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on pull requests and pushes to `main` with four jobs:
+`.github/workflows/ci.yml` runs on pull requests and pushes to `main`. A lightweight `changes` job (`dorny/paths-filter`) classifies the changed paths, and each heavy job runs only when its paths change:
 
-| Job        | Runs                                                                                                                                        |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `backend`  | `./gradlew --no-daemon build` (Temurin 21, Gradle cache); fails on coverage below threshold, ArchUnit, Checkstyle, or formatting violations |
-| `frontend` | `npm ci`, `npm run lint`, `npm test` (coverage-enforced), `npm run build`                                                                   |
-| `openspec` | installs `@fission-ai/openspec@1.17.0`, `openspec validate --strict`                                                                        |
-| `docker`   | `docker compose build`                                                                                                                      |
+| Job            | Runs when                                                    | Does                                                                                                                                        |
+| -------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `changes`      | always                                                       | classifies changed paths into `backend`, `frontend`, `docker`, `openspec`, and `agent`                                                       |
+| `backend`      | `backend/**` changed                                         | `./gradlew --no-daemon build` (Temurin 21, Gradle cache); fails on coverage below threshold, ArchUnit, Checkstyle, or formatting violations |
+| `frontend`     | `frontend/**` changed                                        | `npm ci`, `npm run lint`, `npm test` (coverage-enforced), `npm run build`                                                                   |
+| `openspec`     | `openspec/**` changed                                        | installs `@fission-ai/openspec@1.17.0`, `openspec validate --strict`                                                                        |
+| `agent-config` | agent/tooling paths changed (see below)                      | `./scripts/validate-agent-config.sh`                                                                                                        |
+| `docker`       | `backend/**`, `frontend/**`, or `docker-compose.yml` changed | `docker compose build`                                                                                                                      |
+
+A job skipped by its `if` condition reports a **successful** status, so the required checks stay satisfied for changes that do not touch their paths — a skipped job does not leave a check pending. That is why the pipeline uses a change-detection job rather than workflow-level `paths`/`paths-ignore`, which would leave required checks pending and block merges.
+
+An **agent-only** pull request — one whose every changed file is under `.agent/**`, `.opencode/**`, `.claude/**`, `docs/agents/**`, or is one of the root agent files (`AGENTS.md`, `CLAUDE.md`, `RALPH.md`, `ralph.sh`, `opencode.json`, `.mcp.json`) — runs only `changes` and `agent-config`, well under a minute. `agent-config` validates the agent/tooling files: JSON and JSONC syntax, markdown frontmatter, file references from `AGENTS.md` and `docs/agents/*.md`, and obvious credentials. Run it locally with `./scripts/validate-agent-config.sh` (also part of `make lint`).
 
 Both `backend` and `frontend` publish their coverage HTML as workflow artifacts (`backend-coverage`, `frontend-coverage`); the `backend` job also uploads the Checkstyle report (`backend-checkstyle`).
 
 Additional free automations:
 
-- `.github/workflows/codeql.yml` — CodeQL analysis (Java + TypeScript)
+- `.github/workflows/codeql.yml` — CodeQL analysis (Java + TypeScript); skipped for agent-only and markdown-only changes
 - `.github/dependabot.yml` — weekly Gradle, npm, and Actions updates
 
 ### Required checks and secrets
 
-To gate merges, enable branch protection on `main` and require the four CI checks (`backend`, `frontend`, `openspec`, `docker`). This is free for public repositories.
+To gate merges, enable branch protection on `main` and require the CI checks (`backend`, `frontend`, `openspec`, `docker`, and `agent-config`). This is free for public repositories.
 
 Provide `YOUTUBE_API_KEY`, `BOOTSTRAP_USERNAME`, and `BOOTSTRAP_PASSWORD` as GitHub Actions secrets if any job needs them; the current jobs do not require secrets.
 
 ## Testing notes
 
 - Backend integration tests use Testcontainers, so Docker must be running.
-- Extend `com.ulearn.BaseIntegrationTest` for backend integration tests rather than repeating `@SpringBootTest`/`@AutoConfigureMockMvc`/`@ActiveProfiles`/`@Import(TestcontainersConfiguration.class)`. The shared annotations keep tests on one cached application context; subclasses add `@Transactional` when they need rollback and `@MockitoBean` for collaborators. Tests that need genuinely different configuration (for example explicit properties or extra `@Import`s) may still extend the base and add those annotations, but avoid declaring a new context when the base would do.
+- Extend `com.ulearn.BaseIntegrationTest` for backend integration tests rather than repeating `@SpringBootTest`/`@AutoConfigureMockMvc`/`@ActiveProfiles`/`@Import(TestcontainersConfiguration.class)`. The shared annotations keep tests on one cached application context, and the base also carries the shared `@MockitoBean YouTubeClient` so mocking does not split the suite onto a second context. Subclasses add `@Transactional` when they need rollback.
+- Two tests intentionally declare their own context on top of the shared one, because they need configuration the common case does not: `AccountSecurityTest` adds a test-only controller via `@Import`, and `BootstrapSecretLoggingTest` overrides `ulearn.bootstrap.password` so it can capture the startup output and assert the secret is never logged. Keep any new context-bearing variation to a documented, genuinely necessary case like these.
 - Frontend tests use Vitest with Testing Library and jsdom.
 
 ## Coverage gates
@@ -147,10 +154,15 @@ closes that gap by mutating production bytecode and checking whether the suite f
   the current score and raised as the suite matures.
 - `pitest` is deliberately **not** wired into `build`/`check`, so the everyday build stays fast. It is
   enforced as a dedicated step in the `backend` CI job (`.github/workflows/ci.yml`).
-- Runtime: `threads = 4` (matching the 4-vCPU CI runner) keeps the full scan at ~3.5 min (409 mutants),
-  under the ~5 min target (issue #40). PIT's incremental analysis was considered and rejected: it
-  hashes production classes only, so a test-only change (e.g. weakening an assertion) would reuse the
-  previous killed-mutant results and pass the gate — a false green.
+- Runtime: `threads = 4` (matching the 4-vCPU CI runner) plus PIT's incremental analysis
+  (`enableDefaultIncrementalAnalysis = true`) keep the per-PR loop bounded by the diff (issue #40).
+  A full scan is the expensive path — the reopened issue #40 measured ~12 min on the CI runner — so
+  the `backend` CI job runs a full scan on `main` (which regenerates the history) and PRs restore that
+  history and re-mutate only the classes they change. The history file is `backend/build/pitHistory.txt`.
+- Incremental analysis is safe here: PIT's history hashes **both** the class under test and its
+  covering tests, so weakening an assertion (a test-only change) invalidates the affected mutants and
+  re-runs them — it cannot reuse a previous green. The `main` full scan guards against any drift in
+  PIT's "strongest dependency" heuristic.
 - Versions are pinned: `info.solidsoft.pitest` 1.19.0, PIT 1.22.1, `pitest-junit5-plugin` 1.2.2.
 
 ## Architecture tests

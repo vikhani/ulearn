@@ -5,6 +5,18 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+    paths-ignore:
+      - '.agent/**'
+      - '.opencode/**'
+      - '.claude/**'
+      - 'docs/agents/**'
+      - 'AGENTS.md'
+      - 'CLAUDE.md'
+      - 'RALPH.md'
+      - 'ralph.sh'
+      - 'opencode.json'
+      - '.mcp.json'
+      - '**/*.md'
   schedule:
     - cron: '0 3 * * 1'
 
