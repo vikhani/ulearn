@@ -12,6 +12,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { formatDate } from '@/features/courses/format'
+import { ApiError } from '@/shared/api/client'
 import {
   useCreateShare,
   useRevokeShare,
@@ -48,6 +49,8 @@ export function ShareDialog({
   const [visibilityOverride, setVisibilityOverride] =
     useState<ShareVisibility | null>(null)
   const [createdShare, setCreatedShare] = useState<Share | null>(null)
+  const [customLink, setCustomLink] = useState('')
+  const [createError, setCreateError] = useState<string | null>(null)
 
   const currentVisibility = visibilityOverride ?? visibility
   const absoluteUrl = createdShare?.url
@@ -69,13 +72,24 @@ export function ShareDialog({
   }
 
   async function createLink() {
+    const trimmed = customLink.trim()
+    if (trimmed && !/^[A-Za-z0-9_-]{3,32}$/.test(trimmed)) {
+      setCreateError('Use 3–32 letters, numbers, “-” or “_”.')
+      return
+    }
+    setCreateError(null)
     try {
-      const share = await create.mutateAsync()
+      const share = await create.mutateAsync(trimmed || undefined)
       setCreatedShare(share)
+      setCustomLink('')
       setVisibilityOverride('SHARED')
       toast.success('Share link created')
-    } catch {
-      toast.error("Couldn't create a share link. Try again.")
+    } catch (error) {
+      setCreateError(
+        error instanceof ApiError
+          ? error.message
+          : "Couldn't create a share link. Try again.",
+      )
     }
   }
 
@@ -137,6 +151,29 @@ export function ShareDialog({
           </p>
         </div>
 
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="custom-link">Custom link (optional)</Label>
+          <Input
+            id="custom-link"
+            value={customLink}
+            placeholder="my-study-plan"
+            autoComplete="off"
+            disabled={create.isPending}
+            aria-invalid={createError ? true : undefined}
+            aria-describedby="custom-link-help"
+            onChange={(event) => setCustomLink(event.currentTarget.value)}
+          />
+          <p id="custom-link-help" className="text-sm text-muted-foreground">
+            Letters, numbers, “-” and “_”, 3–32 characters. Leave blank for a
+            random link.
+          </p>
+          {createError && (
+            <p role="alert" className="text-sm text-destructive">
+              {createError}
+            </p>
+          )}
+        </div>
+
         <Button
           type="button"
           onClick={createLink}
@@ -190,7 +227,14 @@ export function ShareDialog({
                   key={share.id}
                   className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-sm"
                 >
-                  <span>Created {formatDate(share.createdAt)}</span>
+                  <span className="flex flex-col">
+                    <span>Created {formatDate(share.createdAt)}</span>
+                    {(share.url || share.slug) && (
+                      <span className="text-muted-foreground">
+                        {share.url ?? `/s/${share.slug}`}
+                      </span>
+                    )}
+                  </span>
                   <Button
                     type="button"
                     variant="outline"

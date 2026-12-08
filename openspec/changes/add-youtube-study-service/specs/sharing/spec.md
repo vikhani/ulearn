@@ -8,7 +8,7 @@ Lets a user publish a read-only view of a course or compilation through an ungue
 
 ### Requirement: Create a share link
 
-The system SHALL let the owner create a share link for a course or compilation they own, and the link SHALL be backed by an unguessable token.
+The system SHALL let the owner create a share link for a course or compilation they own, and the link SHALL be backed by an unguessable generated token unless the owner supplies a custom alias.
 
 #### Scenario: Share link created
 - **WHEN** the owner creates a share link for a course or compilation they own
@@ -18,9 +18,25 @@ The system SHALL let the owner create a share link for a course or compilation t
 - **WHEN** a user attempts to share a course or compilation owned by another user
 - **THEN** the system denies the request and creates no share link
 
-#### Scenario: Token is not guessable
-- **WHEN** a share token is generated
-- **THEN** it is drawn from a cryptographically strong random source with sufficient entropy that it cannot be guessed from other tokens
+#### Scenario: Generated token is not guessable
+- **WHEN** a share link is created without a custom alias
+- **THEN** its token is drawn from a cryptographically strong random source with sufficient entropy that it cannot be guessed from other tokens
+
+### Requirement: Custom share link alias
+
+The system SHALL let the owner optionally supply a custom alias for a share link so the link is readable, and SHALL keep aliases unique among active links. Because a custom alias exposes only the same read-only contents as a generated link, a guessable alias has no privacy consequence.
+
+#### Scenario: Alias accepted
+- **WHEN** the owner creates a share link with a custom alias
+- **THEN** an anonymous visitor can resolve the link through that alias
+
+#### Scenario: Alias is unique
+- **WHEN** the owner supplies an alias that is already in use
+- **THEN** the system rejects the request and creates no link
+
+#### Scenario: Invalid alias rejected
+- **WHEN** the owner supplies an alias that is malformed or reserved
+- **THEN** the system rejects the request and creates no link
 
 ### Requirement: Public read-only view
 

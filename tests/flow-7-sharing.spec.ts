@@ -80,6 +80,40 @@ test.describe('FLOW-7: share a course and view it publicly', () => {
     await anonymous.close()
   })
 
+  test('creates a custom share link, opens it anonymously, and rejects a duplicate', async ({
+    page,
+    browser,
+    request,
+  }) => {
+    const course = await seedCourse(request, FIXTURE_PLAYLIST_URL)
+    const slug = `my-shared-course-${Date.now()}`
+
+    await signIn(page)
+    await page.goto(`/courses/${course.id}`)
+    await page.getByRole('button', { name: 'Share' }).click()
+    const dialog = page.getByRole('dialog')
+
+    await dialog.getByLabel('Custom link (optional)').fill(slug)
+    await dialog.getByRole('button', { name: 'Create link' }).click()
+
+    const shareUrl = await dialog.getByLabel('New share link').inputValue()
+    expect(shareUrl).toMatch(new RegExp(`/s/${slug}$`))
+
+    const anonymous = await browser.newContext()
+    const anonymousPage = await anonymous.newPage()
+    await anonymousPage.goto(shareUrl)
+    await expect(
+      anonymousPage.getByRole('heading', { level: 1, name: course.name }),
+    ).toBeVisible()
+    await anonymous.close()
+
+    await dialog.getByLabel('Custom link (optional)').fill(slug)
+    await dialog.getByRole('button', { name: 'Create link' }).click()
+    await expect(
+      page.getByText('That share link is already taken'),
+    ).toBeVisible()
+  })
+
   test('shows a not-found page for an unknown token', async ({ browser }) => {
     const anonymous = await browser.newContext()
     const anonymousPage = await anonymous.newPage()

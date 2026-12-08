@@ -25,13 +25,13 @@ export function useShares(type: ShareResourceType, resourceId: string) {
   })
 }
 
-/** Creates a share link; the returned URL is the only time the token is available. */
+/** Creates a share link, optionally with an owner-chosen slug; the URL is shown only at creation. */
 export function useCreateShare(type: ShareResourceType, resourceId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: () =>
-      api.post<Share>(`${resourcePath(type, resourceId)}/shares`),
+    mutationFn: (link?: string) =>
+      api.post<Share>(`${resourcePath(type, resourceId)}/shares`, { link }),
     onSuccess: () =>
       queryClient.invalidateQueries({
         queryKey: sharesQueryKey(type, resourceId),

@@ -11,6 +11,7 @@ export function shareFixture(overrides: Partial<Share> = {}): Share {
     resourceType: 'COURSE',
     resourceId: 'c1',
     url: null,
+    slug: null,
     createdAt: '2026-11-24T10:00:00Z',
     ...overrides,
   }

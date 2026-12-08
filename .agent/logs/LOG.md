@@ -2,13 +2,23 @@
 
 `Current Status`
 =================
-**Last Updated:** 2026-11-29 11:45
-**Tasks Completed:** 25
-**Current Task:** TASK-25 Complete
+**Last Updated:** 2026-11-29 12:10
+**Tasks Completed:** 26
+**Current Task:** TASK-33 Complete
 
 ----------------------------------------------
 
 ## Session Log
+
+### 2026-11-29 — TASK-33: Custom share-link aliases (FLOW-7)
+
+- Backend: Flyway `V9__share_slugs.sql` adds a nullable `slug` with a case-insensitive unique index (`lower(slug) WHERE slug IS NOT NULL`). `ShareEntity` carries the slug (plaintext, because it must resolve directly); the generated token stays hash-only and `token_hash` is still always populated, so the hash invariant is untouched. Slugs are capped at 32 chars so they can never equal a 43-char generated token.
+- New config `ulearn.sharing.url-base` (`SHARING_URL_BASE`): blank returns a relative `/s/<link>` (local/test back-compat), set builds an absolute `${base}/s/<link>`. Added to `application.properties`, `.env.example`, `docker-compose.yml`, and the `docs/development.md` config table.
+- `SharingService`/`ShareController` accept an optional `{"link": "<alias>"}` body (blank/absent → generated token). `ShareTokens` validates (`[A-Za-z0-9_-]{3,32}`, reserved-word set) and normalizes. `ShareValidationException` → 400 `Invalid share link`; `DuplicateShareLinkException` → 409 `Share link taken`. `ShareView` gains `slug`, and listing returns a reconstructable `url` for aliased links (null for generated). `GET /api/public/shares/{link}` now resolves an alias or a token.
+- Frontend: `ShareDialog` has an optional "Custom link (optional)" field, surfaces the server 400/409 message via the toast, and the active-link list shows an aliased link's `/s/<slug>` path. `api.ts` sends `{ link }`; `types.ts`/fixtures carry `slug`.
+- Tests: `SharingIntegrationTest` (create-by-alias, anonymous reopen, case-insensitive duplicate 409, invalid 400, revoked alias 404, blank→token) and a new `ShareServiceTest` (absolute vs relative url, slug validation, duplicate). Vitest adds custom-slug creation + list display (173 pass). Playwright adds an alias happy-path + duplicate test (18 pass). `./gradlew build`, `tsc -b`, `oxlint`, and `openspec validate --changes --strict` all clean.
+- Docs: added a `sharing` spec requirement "Custom share link alias" and clarified the unguessable-token scenario; new `docs/adr/0010-custom-share-link-aliases.md` records that aliases are guessable by design and expose contents only (ADR-0002).
+- Smoke: signed in, created `smoke-link-…` via the dialog (`TASK-33-1.png`), opened it in a fresh anonymous context — read-only contents, no progress, console clean (`TASK-33-2.png`). Wire check via `curl`: create 201 with `slug`, list includes it, duplicate 409, invalid 400, public 200 with no progress.
 
 ### 2026-11-29 — TASK-25: FLOW-7 e2e (share, anonymous view, revoke returns 404)
 

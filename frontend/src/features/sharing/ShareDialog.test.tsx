@@ -87,6 +87,109 @@ describe('ShareDialog', () => {
     expect(copySpy).toHaveBeenCalledWith(absolute)
   })
 
+  it('creates a link with an owner-chosen custom slug', async () => {
+    const user = userEvent.setup()
+    fetchMock.mockImplementation(
+      (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        const method = init?.method ?? 'GET'
+        if (url.endsWith('/api/courses/c1/shares') && method === 'POST') {
+          return Promise.resolve(
+            jsonResponse(
+              shareFixture({ url: '/s/my-study-plan', slug: 'my-study-plan' }),
+              201,
+            ),
+          )
+        }
+        return Promise.resolve(jsonResponse([]))
+      },
+    )
+    renderDialog()
+
+    await user.type(
+      await screen.findByLabelText('Custom link (optional)'),
+      'my-study-plan',
+    )
+    await user.click(screen.getByRole('button', { name: 'Create link' }))
+
+    const link = await screen.findByLabelText('New share link')
+    expect(link).toHaveValue(`${window.location.origin}/s/my-study-plan`)
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining('/api/courses/c1/shares'),
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ link: 'my-study-plan' }),
+      }),
+    )
+  })
+
+  it('shows a custom link path in the active links list', async () => {
+    mockShares(() => [
+      shareFixture({
+        resourceType: 'COURSE',
+        slug: 'my-study-plan',
+        url: '/s/my-study-plan',
+      }),
+    ])
+    renderDialog('SHARED')
+
+    expect(await screen.findByText('/s/my-study-plan')).toBeInTheDocument()
+  })
+
+  it('shows an inline error for an invalid custom link without calling the server', async () => {
+    const user = userEvent.setup()
+    mockShares(() => [])
+    renderDialog()
+
+    await user.type(
+      await screen.findByLabelText('Custom link (optional)'),
+      'bad link',
+    )
+    await user.click(screen.getByRole('button', { name: 'Create link' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /letters, numbers/,
+    )
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      expect.stringContaining('/api/courses/c1/shares'),
+      expect.objectContaining({ method: 'POST' }),
+    )
+  })
+
+  it('shows the server message when a custom link is taken', async () => {
+    const user = userEvent.setup()
+    fetchMock.mockImplementation(
+      (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        const method = init?.method ?? 'GET'
+        if (url.endsWith('/api/courses/c1/shares') && method === 'POST') {
+          return Promise.resolve(
+            jsonResponse(
+              {
+                title: 'Share link taken',
+                detail: 'That share link is already taken',
+                status: 409,
+              },
+              409,
+            ),
+          )
+        }
+        return Promise.resolve(jsonResponse([]))
+      },
+    )
+    renderDialog()
+
+    await user.type(
+      await screen.findByLabelText('Custom link (optional)'),
+      'taken-link',
+    )
+    await user.click(screen.getByRole('button', { name: 'Create link' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'That share link is already taken',
+    )
+  })
+
   it('lists active links and revokes one', async () => {
     const user = userEvent.setup()
     let shares: Share[] = [shareFixture({ resourceType: 'COURSE' })]

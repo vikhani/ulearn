@@ -2,12 +2,17 @@ export type ShareResourceType = 'COURSE' | 'COMPILATION'
 
 export type ShareVisibility = 'PRIVATE' | 'SHARED'
 
-/** An active share link. `url` is present only in the create response: tokens are not stored. */
+/**
+ * An active share link. `slug` is the owner-chosen alias, or null for a generated link. `url` is
+ * present on creation and for any listed link with a slug; a generated link's token is never
+ * stored, so its `url` is null when listed.
+ */
 export type Share = {
   id: string
   resourceType: ShareResourceType
   resourceId: string
   url: string | null
+  slug: string | null
   createdAt: string
 }
 

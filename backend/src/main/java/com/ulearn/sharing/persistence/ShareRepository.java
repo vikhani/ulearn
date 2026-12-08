@@ -12,6 +12,10 @@ public interface ShareRepository extends JpaRepository<ShareEntity, UUID> {
 
   Optional<ShareEntity> findByTokenHashAndRevokedAtIsNull(String tokenHash);
 
+  Optional<ShareEntity> findBySlugIgnoreCaseAndRevokedAtIsNull(String slug);
+
+  boolean existsBySlugIgnoreCaseAndRevokedAtIsNull(String slug);
+
   Optional<ShareEntity> findByIdAndOwnerId(UUID id, UUID ownerId);
 
   List<ShareEntity> findByResourceTypeAndResourceIdAndRevokedAtIsNullOrderByCreatedAtDesc(
