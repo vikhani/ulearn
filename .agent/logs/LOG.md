@@ -2,13 +2,21 @@
 
 `Current Status`
 =================
-**Last Updated:** 2026-11-29 12:10
-**Tasks Completed:** 26
-**Current Task:** TASK-33 Complete
+**Last Updated:** 2026-12-08 21:15
+**Tasks Completed:** 27
+**Current Task:** TASK-34 Complete
 
 ----------------------------------------------
 
 ## Session Log
+
+### 2026-12-08 — TASK-34: Hide soft-deleted member courses in compilations (debt fix, FLOW-6)
+
+- Fixed the logged FLOW-6/catalog gap: a compilation whose member Course was soft-deleted made `GET /api/compilations` return `404 Course not found` for the whole list. Root cause: `CompilationService.toView` resolved each member through `courseCatalog.getCourse(...)`, which throws for a soft-deleted Course; the same happened for public shares via `CompilationContentsService`.
+- `CompilationService.toView` and `CompilationContentsService` now skip members the catalog reports not found, renumbering the visible members' positions so the view stays contiguous (ADR-0006: hidden, not dangling). Progress aggregates only over visible members, and `reorderCourses` now reorders only the visible members (keeping hidden ones after them) so reordering no longer 400s once a member is hidden.
+- Second, subtle defect surfaced by a live smoke: catching `CourseNotFoundException` across the catalog's `@Transactional` proxy marked the transaction rollback-only, so commit threw `UnexpectedRollbackException` (500). Fixed by adding `noRollbackFor = CourseNotFoundException.class` to `CourseService.getCourse` and `getCourseContents` — an expected not-found read must not poison the transaction. Member resolution also wraps the progress lookup so a member that vanishes mid-read is still hidden rather than 404-ing.
+- Tests: behavioral `hidesSoftDeletedMembersWithoutBreakingTheCompilation` and `reordersVisibleMembersWhenMemberIsHidden` in `CompilationsIntegrationTest`; a shared-contents case in `SharingIntegrationTest`; and a non-transactional commit-level test `CompilationsHiddenMemberCommitTest` covering the list and the shared view, hard-deleting its committed rows so the shared DB is left clean (a `@Transactional` test cannot catch the rollback-only-at-commit failure).
+- Verification: `./gradlew build` green (checkstyle/spotless/ArchUnit/tests). Live smoke against the stub stack: `GET /api/compilations` → 200 (1 member) and `GET /api/public/shares/{token}` → 200 (1 member) after soft-deleting a member.
 
 ### 2026-11-29 — TASK-33: Custom share-link aliases (FLOW-7)
 

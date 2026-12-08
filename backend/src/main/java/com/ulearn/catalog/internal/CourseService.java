@@ -70,13 +70,13 @@ class CourseService implements CourseCatalog {
   }
 
   @Override
-  @Transactional(readOnly = true)
+  @Transactional(readOnly = true, noRollbackFor = CourseNotFoundException.class)
   public CourseView getCourse(UUID courseId) {
     return toView(loadOwnedActiveCourse(courseId), true);
   }
 
   @Override
-  @Transactional(readOnly = true)
+  @Transactional(readOnly = true, noRollbackFor = CourseNotFoundException.class)
   public CourseContentsView getCourseContents(UUID courseId) {
     CourseEntity course = loadActiveCourse(courseId);
     PlaylistEntity playlist = course.getPlaylist();
