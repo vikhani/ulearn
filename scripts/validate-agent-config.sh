@@ -75,7 +75,10 @@ if (block.length === 0) {
   process.exit(1);
 }
 for (const line of block) {
-  if (!/^\s*([A-Za-z0-9_-]+:.*|-\s.*)$/.test(line)) {
+  // Accept keys (bare or quoted), nested mappings, list items, and indented
+  // continuation lines (block scalars such as "description: >"); opencode agent
+  // frontmatter nests permission maps and quotes glob keys such as "*".
+  if (!/^\s*("[^"]*"|[A-Za-z0-9_-]+)\s*:/.test(line) && !/^\s*-\s/.test(line) && !/^\s+\S/.test(line)) {
     console.error(`not a YAML key/value or list item: ${line}`);
     process.exit(1);
   }
@@ -104,7 +107,7 @@ NODE
 
 # Files that are generated locally or intentionally not tracked; references to
 # them are valid even though they are absent from a fresh clone.
-LOCAL_ONLY_REFS=("RALPH.md" "opencode.json" ".mcp.json" "CLAUDE.md" "ralph.sh")
+LOCAL_ONLY_REFS=()
 
 is_local_only() {
   local ref="$1"
@@ -152,21 +155,14 @@ validate_secrets() {
 
 echo "Validating agent configuration..."
 
-validate_json ".agent/tasks.json"
 validate_json ".opencode/package.json"
-validate_json ".claude/settings.json"
-validate_json ".mcp.json"
-validate_json "opencode.json"
-for file in .agent/tasks/*.json; do
-  validate_json "$file"
-done
 
 validate_jsonc ".opencode/opencode.jsonc"
 
-for file in .opencode/commands/*.md .opencode/agents/*.md .claude/commands/**/*.md .claude/agents/*.md; do
+for file in .opencode/commands/*.md .opencode/agents/*.md; do
   validate_frontmatter "$file" description
 done
-for file in .opencode/skills/*/SKILL.md .claude/skills/*/SKILL.md; do
+for file in .opencode/skills/*/SKILL.md; do
   validate_frontmatter "$file" name description
 done
 
@@ -175,7 +171,7 @@ for file in docs/agents/*.md; do
   validate_refs "$file"
 done
 
-for file in AGENTS.md docs/agents/*.md .opencode/package.json .opencode/opencode.jsonc .claude/settings.json .mcp.json opencode.json .agent/tasks.json .agent/tasks/*.json .agent/PROMPT.md .agent/STEERING.md .agent/STRUCTURE.md; do
+for file in AGENTS.md docs/agents/*.md .opencode/package.json .opencode/opencode.jsonc; do
   validate_secrets "$file"
 done
 

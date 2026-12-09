@@ -20,6 +20,7 @@ coverage/
 
 # Tooling artifacts
 .playwright-mcp/
+opencode.json
 
 # Playwright
 test-results/
