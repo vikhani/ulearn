@@ -1,6 +1,7 @@
-import { ExternalLink } from 'lucide-react'
+import { ExternalLink, Loader2, RefreshCw } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { CoursePlanTab } from '@/features/plans/CoursePlanTab'
 import { CourseProgressPanel } from '@/features/progress/CourseProgressPanel'
@@ -11,7 +12,8 @@ import type { LessonProgress } from '@/features/progress/types'
 import { ShareButton } from '@/features/sharing/ShareButton'
 import { ApiError } from '@/shared/api/client'
 import { cn } from '@/lib/utils'
-import { useCourse } from './api'
+import { useCourse, useResyncCourse } from './api'
+import { resyncCourseFailure } from './errors'
 import { formatDate, formatDuration } from './format'
 import type { Lesson } from './types'
 
@@ -21,8 +23,16 @@ export function CourseDetailPage() {
   const course = useCourse(id)
   const progress = useCourseProgress(id)
   const heartbeat = useHeartbeat(id)
+  const resync = useResyncCourse(id)
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null)
   const [tab, setTab] = useState<'lessons' | 'plan'>('lessons')
+
+  function handleResync() {
+    resync.mutate(undefined, {
+      onSuccess: () => toast.success('Course re-synced'),
+      onError: (error) => toast.error(resyncCourseFailure(error)),
+    })
+  }
 
   if (course.isPending) {
     return (
@@ -71,12 +81,27 @@ export function CourseDetailPage() {
             <h1 className="text-2xl">{course.data.name}</h1>
             <p className="text-muted-foreground">{course.data.playlistTitle}</p>
           </div>
-          <ShareButton
-            resourceType="COURSE"
-            resourceId={course.data.id}
-            title={course.data.name}
-            visibility={course.data.visibility}
-          />
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={resync.isPending}
+              onClick={handleResync}
+            >
+              {resync.isPending ? (
+                <Loader2 className="animate-spin" aria-hidden />
+              ) : (
+                <RefreshCw aria-hidden />
+              )}
+              {resync.isPending ? 'Re-syncing…' : 'Re-sync'}
+            </Button>
+            <ShareButton
+              resourceType="COURSE"
+              resourceId={course.data.id}
+              title={course.data.name}
+              visibility={course.data.visibility}
+            />
+          </div>
         </div>
         <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">
           <div className="flex gap-1">

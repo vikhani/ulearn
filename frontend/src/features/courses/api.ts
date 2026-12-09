@@ -4,6 +4,11 @@ import type { Course } from './types'
 
 export const coursesQueryKey = ['courses'] as const
 
+/** Query key for one owned course, scoped so re-sync can refresh just this course. */
+export function courseQueryKey(courseId: string | undefined) {
+  return [...coursesQueryKey, courseId] as const
+}
+
 /** Loads the signed-in owner's courses, newest first. */
 export function useCourses() {
   return useQuery({
@@ -15,7 +20,7 @@ export function useCourses() {
 /** Loads one owned course with its ordered lessons. */
 export function useCourse(courseId: string | undefined) {
   return useQuery({
-    queryKey: [...coursesQueryKey, courseId],
+    queryKey: courseQueryKey(courseId),
     queryFn: () => api.get<Course>(`/api/courses/${courseId}`),
     enabled: Boolean(courseId),
   })
@@ -33,6 +38,22 @@ export function useAddCourse() {
         ...(current ?? []).filter((item) => item.id !== course.id),
       ])
       void queryClient.invalidateQueries({ queryKey: coursesQueryKey })
+    },
+  })
+}
+
+/**
+ * Re-syncs a course against its source playlist. On success the course, its progress, and the
+ * course list are invalidated and awaited, so the lesson list and progress reflect the refreshed
+ * playlist before the mutation settles.
+ */
+export function useResyncCourse(courseId: string | undefined) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: () => api.post<Course>(`/api/courses/${courseId}/resync`),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: coursesQueryKey })
     },
   })
 }

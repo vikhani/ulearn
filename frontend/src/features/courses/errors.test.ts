@@ -3,10 +3,13 @@ import { ApiError } from '@/shared/api/client'
 import {
   addCourseFailure,
   BUSY_PLAYLIST,
+  COURSE_GONE,
   DUPLICATE_COURSE,
   GENERIC_ADD_FAILURE,
+  GENERIC_RESYNC_FAILURE,
   INVALID_PLAYLIST_URL,
   isPlaylistUrl,
+  resyncCourseFailure,
   UNAVAILABLE_PLAYLIST,
 } from './errors'
 
@@ -66,5 +69,34 @@ describe('addCourseFailure', () => {
       kind: 'toast',
       message: GENERIC_ADD_FAILURE,
     })
+  })
+})
+
+describe('resyncCourseFailure', () => {
+  it('maps 422 to the unavailable-playlist toast', () => {
+    expect(resyncCourseFailure(new ApiError(422, 'Playlist unavailable'))).toBe(
+      UNAVAILABLE_PLAYLIST,
+    )
+  })
+
+  it('maps 503 to the retriable busy toast', () => {
+    expect(resyncCourseFailure(new ApiError(503, 'Unavailable'))).toBe(
+      BUSY_PLAYLIST,
+    )
+  })
+
+  it('maps 404 to the course-gone toast', () => {
+    expect(resyncCourseFailure(new ApiError(404, 'Course not found'))).toBe(
+      COURSE_GONE,
+    )
+  })
+
+  it('falls back to a generic toast for unexpected failures', () => {
+    expect(resyncCourseFailure(new ApiError(500, 'Server error'))).toBe(
+      GENERIC_RESYNC_FAILURE,
+    )
+    expect(resyncCourseFailure(new Error('offline'))).toBe(
+      GENERIC_RESYNC_FAILURE,
+    )
   })
 })
