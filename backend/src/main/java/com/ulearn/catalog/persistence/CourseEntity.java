@@ -57,11 +57,20 @@ public class CourseEntity {
   private Instant deletedAt;
 
   public CourseEntity(UUID ownerId, PlaylistEntity playlist, String name, String sourceUrl) {
+    this(ownerId, playlist, name, sourceUrl, CourseVisibility.PRIVATE);
+  }
+
+  public CourseEntity(
+      UUID ownerId,
+      PlaylistEntity playlist,
+      String name,
+      String sourceUrl,
+      CourseVisibility visibility) {
     this.ownerId = ownerId;
     this.playlist = playlist;
     this.name = name;
     this.sourceUrl = sourceUrl;
-    this.visibility = CourseVisibility.PRIVATE;
+    this.visibility = visibility;
     this.createdAt = Instant.now();
   }
 

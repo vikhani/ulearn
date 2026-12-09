@@ -21,7 +21,9 @@ owner's Courses.
 
 Adds a Course from a playlist URL. The service rejects non-playlist URLs, rejects a playlist the user
 already added, and reuses an existing snapshot (refreshing it when stale) instead of re-fetching
-untouched playlists.
+untouched playlists. The body accepts an optional `visibility` (`PRIVATE` or `SHARED`); when it is
+omitted, the owner's default course visibility preference applies (`docs/api/preferences.md`), falling
+back to `PRIVATE` when no preference is saved.
 
 ```http
 POST /api/courses HTTP/1.1

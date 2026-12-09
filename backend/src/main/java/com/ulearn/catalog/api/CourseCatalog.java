@@ -12,8 +12,9 @@ public interface CourseCatalog {
 
   /**
    * Adds a Course from a YouTube playlist URL, reusing an existing Playlist snapshot when possible.
+   * A null {@code visibility} falls back to the owner's default course visibility preference.
    */
-  CourseView addCourse(String sourceUrl);
+  CourseView addCourse(String sourceUrl, CourseVisibility visibility);
 
   /** Lists the authenticated owner's active Courses, newest first. */
   List<CourseView> listCourses();

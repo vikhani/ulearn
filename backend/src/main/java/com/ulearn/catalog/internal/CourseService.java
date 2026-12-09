@@ -16,6 +16,8 @@ import com.ulearn.catalog.persistence.PlaylistEntity;
 import com.ulearn.catalog.persistence.PlaylistLessonEntity;
 import com.ulearn.catalog.persistence.PlaylistRepository;
 import com.ulearn.catalog.youtube.PlaylistUrl;
+import com.ulearn.preferences.api.AppPreferences;
+import com.ulearn.preferences.api.DefaultCourseVisibility;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -39,12 +41,14 @@ class CourseService implements CourseCatalog {
   private final PlaylistRepository playlistRepository;
   private final PlaylistSnapshotService playlistSnapshotService;
   private final CurrentUserProvider currentUserProvider;
+  private final AppPreferences appPreferences;
   private final ApplicationEventPublisher eventPublisher;
   private final TransactionTemplate transactionTemplate;
 
   @Override
-  public CourseView addCourse(String sourceUrl) {
+  public CourseView addCourse(String sourceUrl, CourseVisibility visibility) {
     UUID ownerId = currentUserProvider.currentUser().id();
+    CourseVisibility resolvedVisibility = resolveVisibility(visibility);
     String youtubePlaylistId = PlaylistUrl.extractPlaylistId(sourceUrl);
     rejectDuplicate(ownerId, youtubePlaylistId);
 
@@ -55,7 +59,8 @@ class CourseService implements CourseCatalog {
       PlaylistEntity playlist = playlistRepository.getReferenceById(playlistId);
       CourseEntity course =
           courseRepository.save(
-              new CourseEntity(ownerId, playlist, playlist.getTitle(), sourceUrl));
+              new CourseEntity(
+                  ownerId, playlist, playlist.getTitle(), sourceUrl, resolvedVisibility));
       return toView(course, true);
     });
   }
@@ -137,6 +142,15 @@ class CourseService implements CourseCatalog {
 
     return transactionTemplate.execute(
         status -> toView(loadOwnedActiveCourse(courseId, ownerId), true));
+  }
+
+  /** An explicit request visibility wins; otherwise the owner's saved preference applies. */
+  private CourseVisibility resolveVisibility(CourseVisibility requested) {
+    if (requested != null) {
+      return requested;
+    }
+    DefaultCourseVisibility preferred = appPreferences.defaultCourseVisibility();
+    return CourseVisibility.valueOf(preferred.name());
   }
 
   private void rejectDuplicate(UUID ownerId, String youtubePlaylistId) {

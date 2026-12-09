@@ -51,11 +51,16 @@ describe('CourseListPage', () => {
 
   it('shows a loading state while courses load', async () => {
     let resolve: (response: Response) => void = () => {}
-    fetchMock.mockReturnValue(
-      new Promise<Response>((done) => {
+    fetchMock.mockImplementation((url: string) => {
+      if (url.endsWith('/api/preferences')) {
+        return Promise.resolve(
+          jsonResponse({ theme: 'LIGHT', defaultCourseVisibility: 'PRIVATE' }),
+        )
+      }
+      return new Promise<Response>((done) => {
         resolve = done
-      }),
-    )
+      })
+    })
     renderList()
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading courses…')
@@ -151,7 +156,11 @@ describe('CourseListPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       INVALID_PLAYLIST_URL,
     )
-    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(
+      fetchMock.mock.calls.filter(
+        ([, init]) => (init as RequestInit | undefined)?.method === 'POST',
+      ),
+    ).toHaveLength(0)
   })
 
   it.each([
