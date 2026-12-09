@@ -168,3 +168,25 @@ playlists, so frontend tests and smoke runs never call YouTube and never spend q
 
 The profile only substitutes the client; a dummy `YOUTUBE_API_KEY` is enough, so
 `SPRING_PROFILES_ACTIVE=stub npm run dev` boots the full stack for deterministic e2e runs.
+
+### Stub test hook
+
+Under the `stub` profile only, a test-only controller mutates a fixture playlist so automated runs can
+exercise re-sync deterministically. It is registered only when the `stub` profile is active and is
+unreachable otherwise. Both endpoints require authentication like the rest of the API.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/stub/playlists/{playlistId}/videos` | Append a video to a fixture playlist |
+| `DELETE` | `/api/stub/playlists/{playlistId}/videos/{videoId}` | Remove a video from a fixture playlist |
+
+```http
+POST /api/stub/playlists/PLstubStudy01/videos HTTP/1.1
+Content-Type: application/json
+
+{ "videoId": "stubVideo004", "title": "New lesson", "durationSeconds": 42 }
+```
+
+Returns `201 Created`; the video is appended at the next position. `DELETE` returns `204 No Content`,
+or `404 Not Found` when the playlist does not contain the video. Adding to or removing from an unknown
+playlist returns `422 Unprocessable Content`.
