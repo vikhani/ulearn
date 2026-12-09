@@ -12,9 +12,9 @@ bootstrap user whose credentials come from the environment. The multi-user `user
 - Credentials are read from environment configuration at startup. The app fails fast with a clear
   message when `BOOTSTRAP_USERNAME` or `BOOTSTRAP_PASSWORD` is absent, and the password is never
   logged or committed.
-- On startup the bootstrap account is **seeded idempotently** into the database (see Storage): the
-  `users` row is created once, and its credential is stored only as a **BCrypt** hash. No plaintext is
-  persisted.
+- On startup the bootstrap account is **seeded once** into the database (see Storage): the `users`
+  row and its credential are created only when absent. The configured password is the initial
+  password, not a value that is re-asserted on boot (ADR-0011).
 - Every request except the health endpoints requires authentication. All study data is scoped to this
   authenticated owner.
 
@@ -26,32 +26,72 @@ compilations, shares) can reference a real user row (`user-accounts` spec; `desi
 - `users` — `id` (UUID), `username` (unique), `display_name`, `created_at`.
 - `credentials` — `user_id` (FK to `users`), `password_hash` (BCrypt), `updated_at`.
 
-The bootstrap user is seeded from environment config on every start: the user row is created only if
-absent, and its credential hash is refreshed to match the configured password. Authentication loads
-the stored hash through `AccountUserDetailsService`. A `courses.owner_id`-style FK to `users` keeps
-per-user data tied to a real identity, so the multi-user swap does not have to migrate owner columns.
+The bootstrap user is seeded from environment config: the user row and credential are created only if
+absent, and an existing credential hash is never overwritten. Authentication loads the stored hash
+through `AccountUserDetailsService`. A `courses.owner_id`-style FK to `users` keeps per-user data
+tied to a real identity, so the multi-user swap does not have to migrate owner columns.
 
 ## Endpoints
 
 ### `GET /api/account`
 
-Returns the currently authenticated identity. Use it to confirm Basic-auth credentials.
+Returns the currently authenticated identity.
 
 Request:
 
 ```http
 GET /api/account HTTP/1.1
-Authorization: Basic <base64(BOOTSTRAP_USERNAME:BOOTSTRAP_PASSWORD)>
+Authorization: Basic <base64(username:password)>
 ```
 
 Response `200 OK`:
 
 ```json
-{ "id": "3f0c2b1a-9d4e-4c8b-8f2a-1b2c3d4e5f60", "username": "admin" }
+{ "id": "3f0c2b1a-9d4e-4c8b-8f2a-1b2c3d4e5f60", "username": "admin", "displayName": "Alice" }
 ```
 
-Response `401 Unauthorized` when credentials are missing, wrong, or malformed. The body uses the
-standard problem shape (`application/problem+json`):
+### `PATCH /api/account`
+
+Updates the authenticated user's profile. The display name is trimmed, may be cleared with `null` or
+an empty value, and is limited to 100 characters.
+
+Request:
+
+```http
+PATCH /api/account HTTP/1.1
+Authorization: Basic <base64(username:password)>
+Content-Type: application/json
+
+{ "displayName": "Alice" }
+```
+
+Response `200 OK`: the updated account profile (same shape as `GET /api/account`).
+
+### `PUT /api/account/password`
+
+Changes the authenticated user's password after confirming the current one. The new password must be
+at least 8 characters and different from the current password. A wrong current password is rejected
+with `400 Bad Request` and a generic message that does not reveal which field failed; a new password
+that misses the policy is rejected with `400 Bad Request` and a message naming the unmet rule. In
+every failure the existing password stays unchanged.
+
+Request:
+
+```http
+PUT /api/account/password HTTP/1.1
+Authorization: Basic <base64(username:password)>
+Content-Type: application/json
+
+{ "currentPassword": "current", "newPassword": "new-password-1" }
+```
+
+Response `200 OK` with an empty body on success. After a successful change the client must use the
+new password for subsequent Basic-auth requests.
+
+### Authentication failures
+
+`401 Unauthorized` when credentials are missing, wrong, or malformed. The body uses the standard
+problem shape (`application/problem+json`):
 
 ```json
 { "status": 401, "title": "Unauthorized", "detail": "Authentication is required" }
@@ -79,13 +119,12 @@ resource is already loaded and no owner-scoped query applies. On mismatch it log
 throws an `AccessDeniedException` with a non-disclosing message ("resource not found"), surfaced as
 `403 Forbidden`.
 
-
 ## Configuration
 
 | Variable | Purpose |
 | --- | --- |
 | `BOOTSTRAP_USERNAME` | Bootstrap user's username |
-| `BOOTSTRAP_PASSWORD` | Bootstrap user's password (BCrypt-hashed in memory; never logged) |
+| `BOOTSTRAP_PASSWORD` | Bootstrap user's initial password (hashed with BCrypt; never logged) |
 
 ## Planned multi-user swap
 
