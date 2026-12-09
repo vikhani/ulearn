@@ -40,16 +40,9 @@ jobs:
             openspec:
               - 'openspec/**'
             agent:
-              - '.agent/**'
               - '.opencode/**'
-              - '.claude/**'
               - 'docs/agents/**'
               - 'AGENTS.md'
-              - 'CLAUDE.md'
-              - 'RALPH.md'
-              - 'ralph.sh'
-              - 'opencode.json'
-              - '.mcp.json'
 
   backend:
     needs: changes
