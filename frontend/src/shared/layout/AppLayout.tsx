@@ -6,7 +6,6 @@ const NAV_ITEMS = [
   { to: '/courses', label: 'Courses' },
   { to: '/compilations', label: 'Compilations' },
   { to: '/plans', label: 'Plans' },
-  { to: '/account', label: 'Account' },
 ] as const
 
 export function AppLayout() {
