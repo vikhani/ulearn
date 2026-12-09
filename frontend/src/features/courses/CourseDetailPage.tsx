@@ -144,7 +144,7 @@ export function CourseDetailPage() {
             This course has no lessons yet.
           </p>
         ) : (
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             {selectedLesson ? (
               <LessonPlayer
                 key={selectedLesson.id}
@@ -161,21 +161,23 @@ export function CourseDetailPage() {
               </div>
             )}
 
-            <ol
-              aria-label="Lessons"
-              className="flex flex-col divide-y divide-border rounded-xl border border-border"
-            >
-              {lessons.map((lesson) => (
-                <LessonRow
-                  key={lesson.id}
-                  courseId={course.data.id}
-                  lesson={lesson}
-                  progress={progressByLesson.get(lesson.id)}
-                  selected={lesson.id === selectedLessonId}
-                  onSelect={setSelectedLessonId}
-                />
-              ))}
-            </ol>
+            <div className="lg:relative lg:min-h-0">
+              <ol
+                aria-label="Lessons"
+                className="flex flex-col divide-y divide-border rounded-xl border border-border lg:absolute lg:inset-0 lg:overflow-y-auto lg:overscroll-contain"
+              >
+                {lessons.map((lesson) => (
+                  <LessonRow
+                    key={lesson.id}
+                    courseId={course.data.id}
+                    lesson={lesson}
+                    progress={progressByLesson.get(lesson.id)}
+                    selected={lesson.id === selectedLessonId}
+                    onSelect={setSelectedLessonId}
+                  />
+                ))}
+              </ol>
+            </div>
           </div>
         ))}
 
