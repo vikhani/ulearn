@@ -21,4 +21,4 @@
 - [x] 4.1 Run `openspec validate --changes --strict`, `make lint`, and `actionlint .github/workflows/ci.yml`; verify all pass.
 - [x] 4.2 Smoke-run the same commands locally where practical (`npm run build`, backend boot on the stub profile).
 - [x] 4.3 Run the backend code-reviewer subagent against the diff and resolve its findings.
-- [ ] 4.4 Open a pull request that closes #64 and leave it for a human to merge.
+- [x] 4.4 Open a pull request that closes #64 and leave it for a human to merge.
