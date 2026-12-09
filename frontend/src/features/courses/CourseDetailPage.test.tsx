@@ -105,8 +105,9 @@ describe('CourseDetailPage', () => {
           lessonId: 'l1',
           completed: true,
           state: 'COMPLETE',
+          maxWatchedSeconds: 95,
         }),
-        lessonProgressFixture({ lessonId: 'l2' }),
+        lessonProgressFixture({ lessonId: 'l2', maxWatchedSeconds: 70 }),
         lessonProgressFixture({ lessonId: 'l3' }),
       ],
     })
@@ -131,7 +132,9 @@ describe('CourseDetailPage', () => {
     ).toHaveAttribute('href', '/courses')
 
     expect(screen.getByText('1/3 complete · 33%')).toBeInTheDocument()
-    expect(screen.getByRole('progressbar')).toHaveAttribute('value', '33')
+    expect(
+      screen.getByRole('progressbar', { name: 'Course progress' }),
+    ).toHaveAttribute('value', '33')
     expect(
       screen.getByText(
         'Progress is tracked only when you watch inside ulearn.',
@@ -156,6 +159,14 @@ describe('CourseDetailPage', () => {
     expect(rows[2]).toHaveTextContent(/^3Third lesson/)
     expect(within(rows[0]).getByText('1:35')).toBeInTheDocument()
     expect(within(rows[1]).getByText('2:20')).toBeInTheDocument()
+    expect(within(rows[0]).getByText('100%')).toBeInTheDocument()
+    expect(within(rows[1]).getByText('50%')).toBeInTheDocument()
+    expect(within(rows[2]).getByText('0%')).toBeInTheDocument()
+    expect(
+      within(rows[1]).getByRole('progressbar', {
+        name: 'Watched progress: Second lesson',
+      }),
+    ).toHaveAttribute('value', '50')
     expect(within(rows[0]).getByText('Complete')).toBeInTheDocument()
     expect(within(rows[1]).getByText('In progress')).toBeInTheDocument()
     expect(
@@ -260,7 +271,16 @@ describe('CourseDetailPage', () => {
 
   it('mounts the player when an available lesson is selected', async () => {
     const user = userEvent.setup()
-    mockApi(courseFixture(), courseProgressFixture())
+    mockApi(
+      courseFixture(),
+      courseProgressFixture({
+        lessons: [
+          lessonProgressFixture({ lessonId: 'l1', resumePositionSeconds: 30 }),
+          lessonProgressFixture({ lessonId: 'l2' }),
+          lessonProgressFixture({ lessonId: 'l3' }),
+        ],
+      }),
+    )
     createPlayerMock.mockResolvedValue({
       getCurrentTime: () => 0,
       destroy: vi.fn(),
@@ -277,6 +297,7 @@ describe('CourseDetailPage', () => {
     await waitFor(() => expect(createPlayerMock).toHaveBeenCalledTimes(1))
     expect(createPlayerMock.mock.calls[0][1]).toMatchObject({
       videoId: 'stubVideo001',
+      startSeconds: 30,
     })
     expect(
       screen.getByRole('heading', { name: 'First lesson' }),

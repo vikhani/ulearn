@@ -43,16 +43,16 @@ class ProgressService implements ProgressTracking {
     LessonProgressEntity progress = loadOrCreate(currentOwnerId(), lessonId);
     progress.recordAutomatic(
         watchedSeconds, lesson.durationSeconds(), progressProperties.getCompletionThreshold());
-    return toView(lessonProgressRepository.save(progress));
+    return toView(lessonProgressRepository.save(progress), lesson);
   }
 
   @Override
   @Transactional
   public LessonProgressView markLesson(UUID courseId, UUID lessonId, boolean completed) {
-    requireOwnedLesson(courseId, lessonId);
+    LessonView lesson = requireOwnedLesson(courseId, lessonId);
     LessonProgressEntity progress = loadOrCreate(currentOwnerId(), lessonId);
     progress.markManually(completed);
-    return toView(lessonProgressRepository.save(progress));
+    return toView(lessonProgressRepository.save(progress), lesson);
   }
 
   @Override
@@ -61,7 +61,7 @@ class ProgressService implements ProgressTracking {
     LessonView lesson = requireOwnedLesson(courseId, lessonId);
     LessonProgressEntity progress = loadOrCreate(currentOwnerId(), lessonId);
     progress.clearManual(lesson.durationSeconds(), progressProperties.getCompletionThreshold());
-    return toView(lessonProgressRepository.save(progress));
+    return toView(lessonProgressRepository.save(progress), lesson);
   }
 
   @Override
@@ -72,7 +72,7 @@ class ProgressService implements ProgressTracking {
     Map<UUID, LessonProgressEntity> byLesson = progressByLesson(ownerId, course.lessons());
     List<LessonProgressView> lessons =
         course.lessons().stream()
-            .map(lesson -> toView(lesson.id(), byLesson.get(lesson.id())))
+            .map(lesson -> toView(lesson, byLesson.get(lesson.id())))
             .toList();
     int total = lessons.size();
     int completed = (int) lessons.stream().filter(LessonProgressView::completed).count();
@@ -107,19 +107,35 @@ class ProgressService implements ProgressTracking {
         .collect(Collectors.toMap(LessonProgressEntity::getPlaylistLessonId, Function.identity()));
   }
 
-  private static LessonProgressView toView(LessonProgressEntity progress) {
+  private LessonProgressView toView(LessonProgressEntity progress, LessonView lesson) {
     return new LessonProgressView(
         progress.getPlaylistLessonId(),
         progress.getState(),
         progress.isComplete(),
         progress.isManualOverride(),
-        progress.getMaxWatchedSeconds());
+        progress.getMaxWatchedSeconds(),
+        resumePositionSeconds(progress, lesson.durationSeconds()));
   }
 
-  private static LessonProgressView toView(UUID lessonId, LessonProgressEntity progress) {
+  private LessonProgressView toView(LessonView lesson, LessonProgressEntity progress) {
     if (progress == null) {
-      return new LessonProgressView(lessonId, ProgressState.IN_PROGRESS, false, false, 0);
+      return new LessonProgressView(lesson.id(), ProgressState.IN_PROGRESS, false, false, 0, 0);
     }
-    return toView(progress);
+    return toView(progress, lesson);
+  }
+
+  /**
+   * The position at which to resume playback: the recorded last position, or zero when the Lesson is
+   * complete, its duration is unknown, or the position has reached the completion threshold. The
+   * threshold is owned here so the restart rule never leaks to the client.
+   */
+  private int resumePositionSeconds(LessonProgressEntity progress, int durationSeconds) {
+    if (progress.isComplete() || durationSeconds <= 0) {
+      return 0;
+    }
+    boolean pastThreshold =
+        progress.getLastPositionSeconds()
+            >= progressProperties.getCompletionThreshold() * durationSeconds;
+    return pastThreshold ? 0 : progress.getLastPositionSeconds();
   }
 }

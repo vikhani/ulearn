@@ -39,6 +39,46 @@ class LessonProgressPersistenceTest extends BaseIntegrationTest {
   }
 
   @Test
+  void recordAutomaticTracksLatestPositionSeparatelyFromMax() {
+    UUID userId = bootstrapUserId();
+    UUID lessonId = persistLesson("v1");
+
+    LessonProgressEntity progress = new LessonProgressEntity(userId, lessonId);
+    progress.recordAutomatic(40, 100, 0.95);
+    progress.recordAutomatic(20, 100, 0.95);
+
+    assertThat(progress.getLastPositionSeconds()).isEqualTo(20);
+    assertThat(progress.getMaxWatchedSeconds()).isEqualTo(40);
+  }
+
+  @Test
+  void recordAutomaticClampsPositionToDuration() {
+    UUID userId = bootstrapUserId();
+    UUID lessonId = persistLesson("v1");
+
+    LessonProgressEntity progress = new LessonProgressEntity(userId, lessonId);
+    progress.recordAutomatic(150, 100, 0.95);
+    assertThat(progress.getLastPositionSeconds()).isEqualTo(100);
+
+    progress.recordAutomatic(50, 100, 0.95);
+    assertThat(progress.getLastPositionSeconds()).isEqualTo(50);
+  }
+
+  @Test
+  void recordAutomaticKeepsMaxWatchedMonotonicWhilePositionMovesBack() {
+    UUID userId = bootstrapUserId();
+    UUID lessonId = persistLesson("v1");
+
+    LessonProgressEntity progress = new LessonProgressEntity(userId, lessonId);
+    progress.recordAutomatic(96, 100, 0.95);
+    progress.recordAutomatic(10, 100, 0.95);
+
+    assertThat(progress.getLastPositionSeconds()).isEqualTo(10);
+    assertThat(progress.getMaxWatchedSeconds()).isEqualTo(96);
+    assertThat(progress.isComplete()).isTrue();
+  }
+
+  @Test
   void rejectsSecondProgressRowForSameUserAndLesson() {
     UUID userId = bootstrapUserId();
     UUID lessonId = persistLesson("v1");
