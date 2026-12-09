@@ -22,7 +22,7 @@ if [ -n "${SPRING_PROFILES_ACTIVE:-}" ]; then
   boot_run_args+=(--args="--spring.profiles.active=${SPRING_PROFILES_ACTIVE}")
 fi
 
-(cd backend && ./gradlew bootRun --console=plain "${boot_run_args[@]}") &
+(cd backend && ./gradlew bootRun --console=plain ${boot_run_args[@]+"${boot_run_args[@]}"}) &
 backend_pid=$!
 trap 'kill "$backend_pid" 2>/dev/null || true' EXIT
 
