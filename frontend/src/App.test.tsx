@@ -32,15 +32,31 @@ describe('App shell', () => {
     renderAt('/courses')
 
     expect(screen.getByRole('heading', { name: 'Courses' })).toBeInTheDocument()
-    for (const label of ['Courses', 'Compilations', 'Plans', 'Account']) {
+    for (const label of ['Courses', 'Compilations', 'Plans']) {
       expect(screen.getByRole('link', { name: label })).toBeInTheDocument()
     }
+    expect(screen.queryByRole('link', { name: 'Account' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'admin' })).toBeInTheDocument()
   })
 
   it('redirects the root route to courses', () => {
     renderAt('/')
 
     expect(screen.getByRole('heading', { name: 'Courses' })).toBeInTheDocument()
+  })
+
+  it('renders the settings placeholder', () => {
+    renderAt('/settings')
+
+    expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument()
+  })
+
+  it('renders the account settings placeholder', () => {
+    renderAt('/settings/account')
+
+    expect(
+      screen.getByRole('heading', { name: 'Account settings' }),
+    ).toBeInTheDocument()
   })
 
   it('renders the not-found page for unknown routes', () => {

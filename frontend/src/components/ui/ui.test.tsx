@@ -9,6 +9,14 @@ import {
   CardTitle,
 } from './card'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from './dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from './dropdown-menu'
 import { Input } from './input'
 import { Label } from './label'
 import { Progress } from './progress'
@@ -86,6 +94,26 @@ describe('ui primitives', () => {
     const { unmount } = render(<Toaster />)
 
     unmount()
+  })
+
+  it('renders dropdown menu content when open', () => {
+    render(
+      <DropdownMenu open>
+        <DropdownMenuTrigger>Account</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuLabel>Signed in</DropdownMenuLabel>
+          <DropdownMenuItem>Settings</DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem>Log out</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    )
+
+    expect(screen.getByRole('menu')).toBeInTheDocument()
+    expect(
+      screen.getByRole('menuitem', { name: 'Settings' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Log out' })).toBeInTheDocument()
   })
 
   it('renders a determinate progress bar with a clamped value', () => {

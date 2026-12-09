@@ -41,7 +41,11 @@ export const routes: RouteObject[] = [
       },
       { path: 'compilations/:id', element: <CompilationDetailPage /> },
       { path: 'plans', element: <PlansPage /> },
-      { path: 'account', element: <PlaceholderPage title="Account" /> },
+      { path: 'settings', element: <PlaceholderPage title="Settings" /> },
+      {
+        path: 'settings/account',
+        element: <PlaceholderPage title="Account settings" />,
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
