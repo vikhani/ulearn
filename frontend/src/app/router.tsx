@@ -11,7 +11,6 @@ import { RequireAuth } from '@/shared/auth/RequireAuth'
 import { AppLayout } from '@/shared/layout/AppLayout'
 import { RouteErrorPage } from '@/shared/layout/ErrorBoundary'
 import { NotFoundPage } from '@/shared/layout/NotFoundPage'
-import { PlaceholderPage } from '@/shared/layout/PlaceholderPage'
 import { AccountSettingsPage } from '@/features/account/AccountSettingsPage'
 
 export const routes: RouteObject[] = [
