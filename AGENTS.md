@@ -2,8 +2,6 @@
 
 Always apply these standards to all code you write.
 
-For Ralph's Docker Sandboxes naming conventions (per-agent + per-project, used at startup and during cleanup), see @RALPH.md.
-
 ## Reuse Before Creating
 
 Before writing new code, analyze existing utilities, components, hooks, helpers and tests:
@@ -29,7 +27,7 @@ Signs a file needs splitting:
 
 ## Task Execution
 
-- **One task per invocation.** When working from `.agent/tasks.json`, complete exactly one task, commit, and stop. Never batch multiple tasks.
+- **One task per invocation.** Pick exactly one task from the issue tracker, complete it, commit, and stop. Never batch multiple tasks.
 - **One task per branch, one PR per task.** Implement each task on its own branch cut from the current integration branch, and land it as its own pull request. Never mix multiple tasks in a single branch or PR.
 - **Review before opening a PR.** Run the matching `code-reviewer-frontend` or `code-reviewer-java` subagent on the finished change and resolve its findings before pushing.
 - **Delegate open-ended exploration.** For broad reconnaissance (surveying tasks, issues, build state, CI, specs, or how a subsystem works) or any investigation spanning many files, use the `explore` subagent instead of many direct read/grep/glob calls, to keep the main context lean. Reserve direct tools for reading a specific known file or a targeted symbol lookup.
@@ -38,7 +36,7 @@ Signs a file needs splitting:
 
 1. Minimal comments. Write self-explanatory code and comment only the non-obvious *why*
 2. Keep short block comments on methods and functions (purpose, params, return)
-3. No workaround, hack, TODO, FIXME or "temporary" explanations in code comments. Fix it properly; if you can't, raise it via DECIDE/BLOCKED or log it in `.agent/logs/LOG.md`, never in the code
+3. No workaround, hack, TODO, FIXME or "temporary" explanations in code comments. Fix it properly; if you can't, file an issue, never leave a note in the code
 4. No comments that narrate changes or task history ("added for TASK-12", "changed from X")
 5. Use Conventional Commit format
 

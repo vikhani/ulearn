@@ -1,5 +1,5 @@
 // Project-scoped opencode config, deep-merged over the global
-// ~/.config/opencode/opencode.json. JSONC so the intent of each rule is
+// ~/.config/opencode/opencode.jsonc. JSONC so the intent of each rule is
 // documented inline. See https://opencode.ai/docs/config and
 // https://opencode.ai/docs/permissions.
 //
@@ -9,64 +9,17 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "permission": {
-    "bash": {
-      // Default: ask. Everything below is an explicit exception.
-      "*": "ask",
+    "edit": "ask",
+    "task": "allow",
+    "skill": "allow",
+    "todowrite": "allow",
+    "question": "allow",
+    "webfetch": "allow",
+    "websearch": "allow",
+    "lsp": "allow",
 
-      // Read-only inspection: no side effects, safe to run unattended.
-      "ls *": "allow",
-      "pwd": "allow",
-      "cat *": "allow",
-      "find *": "allow",
-      "rg *": "allow",
-      "grep *": "allow",
-      "which *": "allow",
-      "command -v *": "allow",
-
-      // Git: routine read and local-history flow is allowed.
-      "git status*": "allow",
-      "git diff*": "allow",
-      "git log*": "allow",
-      "git show*": "allow",
-      "git branch*": "allow",
-      "git remote*": "allow",
-      "git checkout*": "allow",
-      "git add*": "allow",
-      "git commit*": "allow",
-      "git fetch*": "allow",
-      "git pull*": "allow",
-      "git push*": "allow",
-      // Pushing is allowed, but force pushes and pushes that target
-      // main/master must be confirmed (they rewrite or publish shared
-      // history). Listed after "git push*" so they win (last match).
-      "git push*--force*": "ask",
-      "git push* -f*": "ask",
-      "git push* main*": "ask",
-      "git push* master*": "ask",
-
-      // gh: general use is allowed, but destructive commands are denied.
-      "gh *": "allow",
-      "gh repo delete*": "deny",
-      "gh release delete*": "deny",
-      "gh secret delete*": "deny",
-      "gh variable delete*": "deny",
-      "gh api *DELETE*": "deny",
-      "gh *--force*": "deny",
-
-      // Build/test tooling for this repo.
-      "./gradlew *": "allow",
-      "make *": "allow",
-      "npm *": "allow",
-      "openspec *": "allow",
-      "docker compose *": "allow",
-      "docker info*": "allow",
-
-      // Delete is destructive: confirm every time.
-      "rm *": "ask"
-    },
-
-    // read/grep/glob share one policy: readable/searchable by default, but
-    // never secrets. Denials mirror the repo's .gitignore (which ignores
+    // Read/grep/glob/list share one policy: readable/searchable by default,
+    // but never secrets. Denials mirror the repo's .gitignore (which ignores
     // .env and .env.* but keeps .env.example), plus common key material.
     "read": {
       "*": "allow",
@@ -81,7 +34,14 @@
       "**/id_rsa*": "deny",
       "**/id_ed25519*": "deny",
       "**/.npmrc": "deny",
-      "**/.netrc": "deny"
+      "**/.netrc": "deny",
+      "**/.git-credentials": "deny",
+      "**/.aws/**": "deny",
+      "**/.ssh/**": "deny",
+      "**/.gnupg/**": "deny",
+      "**/.kube/**": "deny",
+      "**/.docker/config.json": "deny",
+      "**/auth.json": "deny"
     },
     "grep": {
       "*": "allow",
@@ -96,7 +56,14 @@
       "**/id_rsa*": "deny",
       "**/id_ed25519*": "deny",
       "**/.npmrc": "deny",
-      "**/.netrc": "deny"
+      "**/.netrc": "deny",
+      "**/.git-credentials": "deny",
+      "**/.aws/**": "deny",
+      "**/.ssh/**": "deny",
+      "**/.gnupg/**": "deny",
+      "**/.kube/**": "deny",
+      "**/.docker/config.json": "deny",
+      "**/auth.json": "deny"
     },
     "glob": {
       "*": "allow",
@@ -111,17 +78,274 @@
       "**/id_rsa*": "deny",
       "**/id_ed25519*": "deny",
       "**/.npmrc": "deny",
-      "**/.netrc": "deny"
+      "**/.netrc": "deny",
+      "**/.git-credentials": "deny",
+      "**/.aws/**": "deny",
+      "**/.ssh/**": "deny",
+      "**/.gnupg/**": "deny",
+      "**/.kube/**": "deny",
+      "**/.docker/config.json": "deny",
+      "**/auth.json": "deny"
+    },
+    "list": {
+      "*": "allow",
+      "**/.env*": "deny",
+      "**/secrets/**": "deny",
+      "**/.ssh/**": "deny",
+      "**/.aws/**": "deny",
+      "**/.gnupg/**": "deny",
+      "**/.kube/**": "deny"
     },
 
-    // Files outside the project: ask by default, but never touch cloud/SSH
-    // credentials or env files.
+    "bash": {
+      // Default: ask. Everything below is an explicit exception.
+      "*": "ask",
+
+      // Read-only inspection: no side effects, safe to run unattended.
+      "ls*": "allow",
+      "pwd": "allow",
+      "cat *": "allow",
+      "head *": "allow",
+      "tail *": "allow",
+      "wc *": "allow",
+      "sort *": "allow",
+      "uniq *": "allow",
+      "cut *": "allow",
+      "tr *": "allow",
+      "echo *": "allow",
+      "printf *": "allow",
+      "date *": "allow",
+      "sleep *": "allow",
+      "basename *": "allow",
+      "dirname *": "allow",
+      "realpath *": "allow",
+      "file *": "allow",
+      "stat *": "allow",
+      "du *": "allow",
+      "df *": "allow",
+      "tree *": "allow",
+      "which *": "allow",
+      "command -v *": "allow",
+      "test *": "allow",
+      "rg *": "allow",
+      "grep *": "allow",
+      "find *": "allow",
+      "fd *": "allow",
+      "jq *": "allow",
+      "diff *": "allow",
+      "cmp *": "allow",
+      "sed -n *": "allow",
+
+      // Git: routine read and local-history flow is allowed.
+      "git status*": "allow",
+      "git diff*": "allow",
+      "git log*": "allow",
+      "git show*": "allow",
+      "git branch*": "allow",
+      "git remote -v*": "allow",
+      "git remote show*": "allow",
+      "git fetch*": "allow",
+      "git rev-parse*": "allow",
+      "git rev-list*": "allow",
+      "git merge-base*": "allow",
+      "git ls-files*": "allow",
+      "git ls-remote*": "allow",
+      "git --no-pager *": "allow",
+      "git add*": "allow",
+      "git checkout -b *": "allow",
+      "git switch -c *": "allow",
+
+      // gh: read subcommands only. Writes stay at ask; deletes are denied.
+      "gh issue list*": "allow",
+      "gh issue view*": "allow",
+      "gh pr list*": "allow",
+      "gh pr view*": "allow",
+      "gh pr diff*": "allow",
+      "gh pr checks*": "allow",
+      "gh repo view*": "allow",
+      "gh search *": "allow",
+      "gh run list*": "allow",
+      "gh run view*": "allow",
+      "gh auth status*": "allow",
+
+      "docker info*": "allow",
+      "docker ps*": "allow",
+      "docker images*": "allow",
+      "docker inspect*": "allow",
+      "docker compose ps*": "allow",
+      "docker compose logs*": "allow",
+
+      "node -v": "allow",
+      "node --version": "allow",
+      "npm -v": "allow",
+      "npm --version": "allow",
+      "java -version": "allow",
+
+      // Build/test tooling for this repo. These execute repo-controlled code,
+      // so they are narrowed to known targets instead of a blanket allow.
+      "make lint*": "allow",
+      "make test*": "allow",
+      "make build*": "allow",
+      "./gradlew --no-daemon build*": "allow",
+      "./gradlew --no-daemon test*": "allow",
+      "./gradlew --no-daemon spotlessApply*": "allow",
+      "./gradlew --no-daemon pitest*": "allow",
+      "npm run lint*": "allow",
+      "npm run test*": "allow",
+      "npm run build*": "allow",
+      "npm run format*": "allow",
+      "openspec validate*": "allow",
+      "openspec list*": "allow",
+      "openspec show*": "allow",
+      "mkdir *": "allow",
+      "touch *": "allow",
+
+      // Destructive commands: deny, not ask.
+      "rm *": "deny",
+      "rmdir *": "deny",
+      "unlink *": "deny",
+      "shred *": "deny",
+      "dd *": "deny",
+      "mkfs*": "deny",
+      "diskutil *": "deny",
+      "sudo *": "deny",
+      "doas *": "deny",
+      "su *": "deny",
+      "chown *": "deny",
+      "chmod -R*": "deny",
+      "killall *": "deny",
+      "shutdown *": "deny",
+      "reboot *": "deny",
+      "halt *": "deny",
+      "eval *": "deny",
+      "source *": "deny",
+      ". *": "deny",
+      "bash -c *": "deny",
+      "sh -c *": "deny",
+      "zsh -c *": "deny",
+      "find * -exec*": "deny",
+      "find * -delete*": "deny",
+      "find * -ok*": "deny",
+      "rg * --pre*": "deny",
+      "xargs *": "deny",
+      "git reset --hard*": "deny",
+      "git clean*": "deny",
+      "git restore*": "deny",
+      "git checkout -- *": "deny",
+      "git checkout .": "deny",
+      "git branch -D*": "deny",
+      "git push* --force*": "deny",
+      "git push* -f*": "deny",
+      "gh repo delete*": "deny",
+      "gh release delete*": "deny",
+      "gh secret delete*": "deny",
+      "gh variable delete*": "deny",
+      "gh api *DELETE*": "deny",
+      "gh *--force*": "deny",
+      "docker system prune*": "deny",
+      "docker volume rm*": "deny",
+      "docker compose down -v*": "deny",
+      "kubectl delete*": "deny",
+      "terraform destroy*": "deny",
+      "npm publish*": "deny",
+
+      // Bash read commands bypass read/grep secret denies, so block secret
+      // paths in command strings too. Keep .env.example usable last.
+      "*.ssh/*": "deny",
+      "*.aws/*": "deny",
+      "*.gnupg/*": "deny",
+      "*.kube/*": "deny",
+      "*.docker/config.json": "deny",
+      "*.git-credentials": "deny",
+      "*.npmrc": "deny",
+      "*.netrc": "deny",
+      "*auth.json": "deny",
+      "*.pem": "deny",
+      "*.key": "deny",
+      "*id_rsa*": "deny",
+      "*id_ed25519*": "deny",
+      "*.envrc": "deny",
+      "*.env": "deny",
+      "*.env.*": "deny",
+      "*.env.example": "allow"
+    },
+
+    // Files outside the project: ask by default, but allow temp/build caches
+    // and never touch credentials or env files.
     "external_directory": {
       "*": "ask",
+      "/tmp/**": "allow",
+      "/var/folders/**/T/**": "allow",
+      "~/.local/share/opencode/**": "allow",
+      "~/.gradle/**": "allow",
+      "~/.cache/**": "allow",
+      "~/.npm/**": "allow",
       "~/.ssh/**": "deny",
       "~/.aws/**": "deny",
       "~/.config/gcloud/**": "deny",
-      "**/.env*": "deny"
+      "~/.gnupg/**": "deny",
+      "~/.kube/**": "deny",
+      "~/.docker/config.json": "deny",
+      "**/.env*": "deny",
+      "**/*.pem": "deny",
+      "**/*.key": "deny",
+      "**/id_rsa*": "deny",
+      "**/id_ed25519*": "deny"
+    },
+
+    "playwright_browser_navigate": "allow",
+    "playwright_browser_navigate_back": "allow",
+    "playwright_browser_snapshot": "allow",
+    "playwright_browser_take_screenshot": "allow",
+    "playwright_browser_console_messages": "allow",
+    "playwright_browser_network_requests": "allow",
+    "playwright_browser_network_request": "allow",
+    "playwright_browser_find": "allow",
+    "playwright_browser_hover": "allow",
+    "playwright_browser_wait_for": "allow",
+    "playwright_browser_resize": "allow",
+    "playwright_browser_emulate_media": "allow",
+    "playwright_browser_close": "allow",
+    "playwright_browser_click": "ask",
+    "playwright_browser_type": "ask",
+    "playwright_browser_fill_form": "ask",
+    "playwright_browser_press_key": "ask",
+    "playwright_browser_select_option": "ask",
+    "playwright_browser_drag": "ask",
+    "playwright_browser_drop": "ask",
+    "playwright_browser_file_upload": "ask",
+    "playwright_browser_handle_dialog": "ask",
+    "playwright_browser_tabs": "ask",
+    "playwright_browser_evaluate": "ask",
+    "playwright_browser_run_code_unsafe": "deny"
+  },
+  "agent": {
+    "plan": {
+      "permission": {
+        "edit": "deny",
+        "bash": {
+          "*": "deny",
+          "ls*": "allow",
+          "cat *": "allow",
+          "head *": "allow",
+          "tail *": "allow",
+          "rg *": "allow",
+          "grep *": "allow",
+          "git status*": "allow",
+          "git diff*": "allow",
+          "git log*": "allow",
+          "git show*": "allow",
+          "git branch*": "allow"
+        }
+      }
+    },
+    "explore": {
+      "permission": {
+        "edit": "deny",
+        "bash": {
+          "*": "deny"
+        }
+      }
     }
   }
 }

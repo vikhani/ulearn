@@ -99,7 +99,7 @@ All configuration comes from environment variables; no secrets are baked into im
 
 A job skipped by its `if` condition reports a **successful** status, so the required checks stay satisfied for changes that do not touch their paths — a skipped job does not leave a check pending. That is why the pipeline uses a change-detection job rather than workflow-level `paths`/`paths-ignore`, which would leave required checks pending and block merges.
 
-An **agent-only** pull request — one whose every changed file is under `.agent/**`, `.opencode/**`, `.claude/**`, `docs/agents/**`, or is one of the root agent files (`AGENTS.md`, `CLAUDE.md`, `RALPH.md`, `ralph.sh`, `opencode.json`, `.mcp.json`) — runs only `changes` and `agent-config`, well under a minute. `agent-config` validates the agent/tooling files: JSON and JSONC syntax, markdown frontmatter, file references from `AGENTS.md` and `docs/agents/*.md`, and obvious credentials. Run it locally with `./scripts/validate-agent-config.sh` (also part of `make lint`).
+An **agent-only** pull request — one whose every changed file is under `.opencode/**`, `docs/agents/**`, or is the root `AGENTS.md` — runs only `changes` and `agent-config`, well under a minute. `agent-config` validates the agent/tooling files: JSON and JSONC syntax, markdown frontmatter, file references from `AGENTS.md` and `docs/agents/*.md`, and obvious credentials. Run it locally with `./scripts/validate-agent-config.sh` (also part of `make lint`).
 
 Both `backend` and `frontend` publish their coverage HTML as workflow artifacts (`backend-coverage`, `frontend-coverage`); the `backend` job also uploads the Checkstyle report (`backend-checkstyle`).
 
