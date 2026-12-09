@@ -10,7 +10,9 @@ import com.ulearn.accounts.persistence.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
 
+@Transactional
 class BootstrapUserInitializerTest extends BaseIntegrationTest {
 
   @Autowired BootstrapUserInitializer initializer;
@@ -35,7 +37,7 @@ class BootstrapUserInitializerTest extends BaseIntegrationTest {
   }
 
   @Test
-  void storesAndRefreshesTheBcryptHashOfTheConfiguredPassword() {
+  void storesBcryptHashAndLeavesExistingCredentialUntouched() {
     UserEntity user = userRepository.findByUsername("test-user").orElseThrow();
     CredentialEntity seeded = credentialRepository.findById(user.getId()).orElseThrow();
     assertThat(seeded.getPasswordHash()).isNotEqualTo("test-password");
@@ -43,10 +45,22 @@ class BootstrapUserInitializerTest extends BaseIntegrationTest {
 
     initializer.run(null);
 
-    CredentialEntity refreshed = credentialRepository.findById(user.getId()).orElseThrow();
-    assertThat(passwordEncoder.matches("test-password", refreshed.getPasswordHash())).isTrue();
-    assertThat(refreshed.getPasswordHash())
-        .as("re-seeding re-hashes the configured password instead of leaving the stored value")
-        .isNotEqualTo(seeded.getPasswordHash());
+    CredentialEntity afterRestart = credentialRepository.findById(user.getId()).orElseThrow();
+    assertThat(afterRestart.getPasswordHash()).isEqualTo(seeded.getPasswordHash());
+  }
+
+  @Test
+  void changedPasswordSurvivesSimulatedRestart() {
+    UserEntity user = userRepository.findByUsername("test-user").orElseThrow();
+    CredentialEntity credential = credentialRepository.findById(user.getId()).orElseThrow();
+    credential.setPasswordHash(passwordEncoder.encode("changed-password-1"));
+    credentialRepository.saveAndFlush(credential);
+
+    initializer.run(null);
+
+    CredentialEntity afterRestart = credentialRepository.findById(user.getId()).orElseThrow();
+    assertThat(passwordEncoder.matches("changed-password-1", afterRestart.getPasswordHash()))
+        .isTrue();
+    assertThat(passwordEncoder.matches("test-password", afterRestart.getPasswordHash())).isFalse();
   }
 }
