@@ -20,9 +20,12 @@ vi.mock('@/features/progress/youtube', () => ({
   createYouTubePlayer: vi.fn(),
 }))
 
-const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }))
+const { toastError, toastSuccess } = vi.hoisted(() => ({
+  toastError: vi.fn(),
+  toastSuccess: vi.fn(),
+}))
 
-vi.mock('sonner', () => ({ toast: { error: toastError } }))
+vi.mock('sonner', () => ({ toast: { error: toastError, success: toastSuccess } }))
 
 const createPlayerMock = vi.mocked(createYouTubePlayer)
 const fetchMock = vi.fn()
@@ -48,6 +51,7 @@ describe('CourseDetailPage', () => {
     fetchMock.mockReset()
     createPlayerMock.mockReset()
     toastError.mockReset()
+    toastSuccess.mockReset()
     vi.stubGlobal('fetch', fetchMock)
   })
 
@@ -594,5 +598,101 @@ describe('CourseDetailPage', () => {
       screen.getByRole('button', { name: 'Save changes' }),
     ).toBeInTheDocument()
     expect(screen.getByText('On track')).toBeInTheDocument()
+  })
+
+  it('re-syncs the course, showing a spinner and refetching the lessons', async () => {
+    const user = userEvent.setup()
+    const resynced = courseFixture({
+      lessonCount: 4,
+      lessons: [
+        ...courseFixture().lessons,
+        lessonFixture({
+          id: 'l4',
+          position: 3,
+          title: 'New lesson',
+          videoId: 'stubVideo004',
+        }),
+      ],
+    })
+    let resolveResync: (response: Response) => void = () => {}
+    let courseCalls = 0
+    fetchMock.mockImplementation(
+      (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (url.endsWith('/resync')) {
+          expect(init?.method).toBe('POST')
+          return new Promise<Response>((done) => {
+            resolveResync = done
+          })
+        }
+        if (url.endsWith('/progress'))
+          return Promise.resolve(jsonResponse(courseProgressFixture()))
+        courseCalls += 1
+        return Promise.resolve(
+          jsonResponse(courseCalls > 1 ? resynced : courseFixture()),
+        )
+      },
+    )
+    renderDetail()
+
+    await screen.findByRole('heading', { name: 'Stub Study Playlist' })
+    await user.click(screen.getByRole('button', { name: 'Re-sync' }))
+
+    expect(
+      screen.getByRole('button', { name: /Re-syncing/ }),
+    ).toBeDisabled()
+
+    resolveResync(jsonResponse(resynced))
+
+    expect(
+      await screen.findByRole('button', { name: 'Re-sync' }),
+    ).toBeEnabled()
+    expect(await screen.findByText('New lesson')).toBeInTheDocument()
+    expect(toastSuccess).toHaveBeenCalledWith('Course re-synced')
+  })
+
+  it('shows a retriable toast when re-sync is busy', async () => {
+    const user = userEvent.setup()
+    fetchMock.mockImplementation((input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.endsWith('/resync'))
+        return Promise.resolve(
+          problemResponse(503, 'YouTube temporarily unavailable'),
+        )
+      if (url.endsWith('/progress'))
+        return Promise.resolve(jsonResponse(courseProgressFixture()))
+      return Promise.resolve(jsonResponse(courseFixture()))
+    })
+    renderDetail()
+
+    await screen.findByRole('heading', { name: 'Stub Study Playlist' })
+    await user.click(screen.getByRole('button', { name: 'Re-sync' }))
+
+    await waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith(
+        'YouTube is busy, try again later',
+      ),
+    )
+    expect(screen.getByRole('button', { name: 'Re-sync' })).toBeEnabled()
+  })
+
+  it('shows a toast when the course is gone during re-sync', async () => {
+    const user = userEvent.setup()
+    fetchMock.mockImplementation((input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.endsWith('/resync'))
+        return Promise.resolve(problemResponse(404, 'Course not found'))
+      if (url.endsWith('/progress'))
+        return Promise.resolve(jsonResponse(courseProgressFixture()))
+      return Promise.resolve(jsonResponse(courseFixture()))
+    })
+    renderDetail()
+
+    await screen.findByRole('heading', { name: 'Stub Study Playlist' })
+    await user.click(screen.getByRole('button', { name: 'Re-sync' }))
+
+    await waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith('This course no longer exists.'),
+    )
   })
 })

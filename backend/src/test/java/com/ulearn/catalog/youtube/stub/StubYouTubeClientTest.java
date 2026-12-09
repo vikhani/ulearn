@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.ulearn.catalog.api.CatalogUnavailableException;
 import com.ulearn.catalog.api.PlaylistUnavailableException;
 import com.ulearn.catalog.youtube.ResolvedPlaylist;
+import com.ulearn.catalog.youtube.ResolvedVideo;
 import org.junit.jupiter.api.Test;
 
 class StubYouTubeClientTest {
@@ -64,5 +65,48 @@ class StubYouTubeClientTest {
   void reportsBusyPlaylistAsCatalogUnavailable() {
     assertThatThrownBy(() -> client.resolvePlaylist(StubYouTubeClient.BUSY_PLAYLIST_ID))
         .isInstanceOf(CatalogUnavailableException.class);
+  }
+
+  @Test
+  void addsVideoToFixturePlaylistAtNextPosition() {
+    client.addVideo(StubYouTubeClient.STUDY_PLAYLIST_ID, "stubVideo004", "New lesson", 42);
+
+    ResolvedPlaylist playlist = client.resolvePlaylist(StubYouTubeClient.STUDY_PLAYLIST_ID);
+
+    assertThat(playlist.videos()).hasSize(4);
+    assertThat(playlist.videos().get(3).videoId()).isEqualTo("stubVideo004");
+    assertThat(playlist.videos().get(3).title()).isEqualTo("New lesson");
+    assertThat(playlist.videos().get(3).position()).isEqualTo(3);
+    assertThat(playlist.videos().get(3).durationSeconds()).isEqualTo(42);
+  }
+
+  @Test
+  void removesVideoFromFixturePlaylistAndClosesPositionGap() {
+    boolean removed = client.removeVideo(StubYouTubeClient.STUDY_PLAYLIST_ID, "stubVideo002");
+
+    ResolvedPlaylist playlist = client.resolvePlaylist(StubYouTubeClient.STUDY_PLAYLIST_ID);
+
+    assertThat(removed).isTrue();
+    assertThat(playlist.videos()).hasSize(2);
+    assertThat(playlist.videos())
+        .extracting(ResolvedVideo::videoId)
+        .containsExactly("stubVideo001", "stubVideo003");
+    assertThat(playlist.videos()).extracting(ResolvedVideo::position).containsExactly(0, 1);
+  }
+
+  @Test
+  void removingUnknownVideoChangesNothing() {
+    boolean removed = client.removeVideo(StubYouTubeClient.STUDY_PLAYLIST_ID, "nope");
+
+    assertThat(removed).isFalse();
+    assertThat(client.resolvePlaylist(StubYouTubeClient.STUDY_PLAYLIST_ID).videos()).hasSize(3);
+  }
+
+  @Test
+  void mutatingUnknownPlaylistIsRejectedAsUnavailable() {
+    assertThatThrownBy(() -> client.addVideo("unknown", "v", "t", 1))
+        .isInstanceOf(PlaylistUnavailableException.class);
+    assertThatThrownBy(() -> client.removeVideo("unknown", "v"))
+        .isInstanceOf(PlaylistUnavailableException.class);
   }
 }
