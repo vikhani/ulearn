@@ -143,7 +143,8 @@ class ProgressTrackingIntegrationTest extends BaseIntegrationTest {
   @Test
   void resumePositionsAreIsolatedBetweenUsers() throws Exception {
     UUID courseId = addCourse(video("v1", "First", 0, 100));
-    heartbeat(courseId, lessonId("v1"), 50).andExpect(jsonPath("$.resumePositionSeconds").value(50));
+    heartbeat(courseId, lessonId("v1"), 50)
+        .andExpect(jsonPath("$.resumePositionSeconds").value(50));
 
     UserEntity secondUser = userRepository.save(new UserEntity("second-user", "Second User"));
     PlaylistEntity playlist = playlistRepository.findByYoutubePlaylistId(PLAYLIST_ID).orElseThrow();

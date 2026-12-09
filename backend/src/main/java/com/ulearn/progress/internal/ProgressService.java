@@ -71,9 +71,7 @@ class ProgressService implements ProgressTracking {
     CourseView course = courseCatalog.getCourse(courseId);
     Map<UUID, LessonProgressEntity> byLesson = progressByLesson(ownerId, course.lessons());
     List<LessonProgressView> lessons =
-        course.lessons().stream()
-            .map(lesson -> toView(lesson, byLesson.get(lesson.id())))
-            .toList();
+        course.lessons().stream().map(lesson -> toView(lesson, byLesson.get(lesson.id()))).toList();
     int total = lessons.size();
     int completed = (int) lessons.stream().filter(LessonProgressView::completed).count();
     Double progressPercent = total == 0 ? null : (completed * 100.0) / total;
@@ -125,8 +123,8 @@ class ProgressService implements ProgressTracking {
   }
 
   /**
-   * The position at which to resume playback: the recorded last position, or zero when the Lesson is
-   * complete, its duration is unknown, or the position has reached the completion threshold. The
+   * The position at which to resume playback: the recorded last position, or zero when the Lesson
+   * is complete, its duration is unknown, or the position has reached the completion threshold. The
    * threshold is owned here so the restart rule never leaks to the client.
    */
   private int resumePositionSeconds(LessonProgressEntity progress, int durationSeconds) {
