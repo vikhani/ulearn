@@ -1,0 +1,58 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: Persist and apply per-user app preferences
+
+The system SHALL store each signed-in user's app preferences and SHALL return them for the current
+session, defaulting to `LIGHT` theme and `PRIVATE` default course visibility when a user has not set
+them.
+
+#### Scenario: Defaults are returned before any change
+- **WHEN** a user who has never changed their preferences loads the Settings page
+- **THEN** the system returns the theme `LIGHT` and the default course visibility `PRIVATE`
+
+#### Scenario: Saved preferences are returned in the same session
+- **WHEN** a user saves a preference and reloads the Settings page
+- **THEN** the saved value is returned
+
+### Requirement: Theme preference
+
+The app SHALL apply the user's theme preference, where `SYSTEM` follows the operating system's
+`prefers-color-scheme`.
+
+#### Scenario: Explicit theme is applied
+- **WHEN** the user selects the `DARK` theme and saves
+- **THEN** the app applies the dark theme immediately and after a reload
+
+#### Scenario: System theme follows the operating system
+- **WHEN** the user selects `SYSTEM` and the operating system is set to light
+- **THEN** the app renders the light theme, and follows a later operating-system change to dark
+
+### Requirement: Default course visibility preference
+
+The system SHALL apply the user's default course visibility preference to Courses they add, and an
+explicit visibility supplied on the add-course request SHALL take precedence.
+
+#### Scenario: New course uses the preferred visibility
+- **WHEN** a user whose default course visibility is `SHARED` adds a course without specifying a
+  visibility
+- **THEN** the created Course is `SHARED`
+
+#### Scenario: Explicit visibility wins over the preference
+- **WHEN** a user whose default course visibility is `SHARED` adds a course and explicitly requests
+  `PRIVATE`
+- **THEN** the created Course is `PRIVATE`
+
+### Requirement: Settings page
+
+The Settings page at `/settings` SHALL let the signed-in user view and change their app preferences
+and SHALL confirm a successful save and report a failed one.
+
+#### Scenario: Changing a preference from the Settings page
+- **WHEN** the user changes the theme and default course visibility and saves
+- **THEN** the settings are persisted, the app reflects the theme, and a success message is shown
+
+#### Scenario: A failed save is reported
+- **WHEN** saving preferences fails
+- **THEN** the page reports the failure and does not apply the change
