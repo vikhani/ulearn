@@ -159,6 +159,39 @@ describe('CourseDetailPage', () => {
     ).toHaveAttribute('href', 'https://www.youtube.com/watch?v=stubVideo001')
   })
 
+  it('keeps each lesson title readable with the controls beneath it', async () => {
+    const longTitle =
+      'A very long lesson title that would otherwise collapse in the narrow list column'
+    mockApi(
+      courseFixture({ lessons: [lessonFixture({ title: longTitle })] }),
+      courseProgressFixture(),
+    )
+    renderDetail()
+
+    await screen.findByRole('heading', { name: 'Stub Study Playlist' })
+
+    const row = within(
+      screen.getByRole('list', { name: 'Lessons' }),
+    ).getByRole('listitem')
+    const title = within(row).getByRole('button', { name: longTitle })
+
+    expect(title).toHaveTextContent(longTitle)
+    expect(title).not.toHaveClass('truncate')
+    expect(title).toHaveClass('break-words')
+
+    const metadata = title.parentElement?.parentElement?.nextElementSibling
+    expect(metadata).not.toBeNull()
+    const controls = within(metadata as HTMLElement)
+    expect(controls.getByText('In progress')).toBeInTheDocument()
+    expect(
+      controls.getByRole('button', { name: `Mark complete: ${longTitle}` }),
+    ).toBeInTheDocument()
+    expect(controls.getByText('1:35')).toBeInTheDocument()
+    expect(
+      controls.getByRole('link', { name: `Open ${longTitle} on YouTube` }),
+    ).toBeInTheDocument()
+  })
+
   it('shows an empty state and undefined progress for a course without lessons', async () => {
     mockApi(
       courseFixture({ lessonCount: 0, hasLessons: false, lessons: [] }),
