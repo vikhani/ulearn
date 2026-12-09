@@ -328,5 +328,15 @@
     "dependencies": ["TASK-24"],
     "specFilePath": ".agent/tasks/TASK-33.json",
     "passes": true
+  },
+  {
+    "id": "TASK-34",
+    "title": "Hide soft-deleted member courses in compilations",
+    "category": "feature",
+    "milestone": "M4",
+    "flows": ["FLOW-6"],
+    "dependencies": ["TASK-19"],
+    "specFilePath": ".agent/tasks/TASK-34.json",
+    "passes": true
   }
 ]

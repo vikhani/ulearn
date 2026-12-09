@@ -2,6 +2,7 @@ package com.ulearn.compilations.internal;
 
 import com.ulearn.accounts.api.CurrentUserProvider;
 import com.ulearn.catalog.api.CourseCatalog;
+import com.ulearn.catalog.api.CourseNotFoundException;
 import com.ulearn.catalog.api.CourseView;
 import com.ulearn.compilations.api.CompilationCourseView;
 import com.ulearn.compilations.api.CompilationNotFoundException;
@@ -139,15 +140,35 @@ class CompilationService implements CompilationsService {
     final CompilationEntity compilation = loadOwnedCompilation(compilationId);
     List<CompilationCourseEntity> members =
         compilationCourseRepository.findByCompilationIdOrderByPositionAsc(compilationId);
-    validateReorder(members, courseIds);
+    List<CompilationCourseEntity> visible = members.stream().filter(this::isVisible).toList();
+    validateReorder(visible, courseIds);
     Map<UUID, CompilationCourseEntity> byCourse =
-        members.stream()
+        visible.stream()
             .collect(Collectors.toMap(CompilationCourseEntity::getCourseId, Function.identity()));
     for (int index = 0; index < courseIds.size(); index++) {
       byCourse.get(courseIds.get(index)).moveTo(index);
     }
+    // Hidden members are not reorderable by the client; keep them after the visible ones.
+    Set<UUID> visibleIds =
+        visible.stream().map(CompilationCourseEntity::getCourseId).collect(Collectors.toSet());
+    int next = courseIds.size();
+    for (CompilationCourseEntity member : members) {
+      if (!visibleIds.contains(member.getCourseId())) {
+        member.moveTo(next++);
+      }
+    }
     compilationCourseRepository.saveAll(members);
     return toView(compilation);
+  }
+
+  /** A member whose Course no longer resolves is hidden from the compilation (ADR-0006). */
+  private boolean isVisible(CompilationCourseEntity member) {
+    try {
+      courseCatalog.getCourse(member.getCourseId());
+      return true;
+    } catch (CourseNotFoundException hidden) {
+      return false;
+    }
   }
 
   private void reindex(UUID compilationId) {
@@ -196,19 +217,24 @@ class CompilationService implements CompilationsService {
     int completedLessons = 0;
     int totalLessons = 0;
     for (CompilationCourseEntity member : members) {
-      CourseView course = courseCatalog.getCourse(member.getCourseId());
-      CourseProgressView progress = progressTracking.getCourseProgress(member.getCourseId());
-      completedLessons += progress.completedLessons();
-      totalLessons += progress.totalLessons();
-      courses.add(
-          new CompilationCourseView(
-              course.id(),
-              course.name(),
-              member.getPosition(),
-              course.lessonCount(),
-              progress.completedLessons(),
-              progress.totalLessons(),
-              progress.progressPercent()));
+      try {
+        CourseView course = courseCatalog.getCourse(member.getCourseId());
+        CourseProgressView progress = progressTracking.getCourseProgress(member.getCourseId());
+        completedLessons += progress.completedLessons();
+        totalLessons += progress.totalLessons();
+        courses.add(
+            new CompilationCourseView(
+                course.id(),
+                course.name(),
+                courses.size(),
+                course.lessonCount(),
+                progress.completedLessons(),
+                progress.totalLessons(),
+                progress.progressPercent()));
+      } catch (CourseNotFoundException hidden) {
+        // A soft-deleted member resolves as hidden, contributing neither a row nor progress
+        // (ADR-0006).
+      }
     }
     Double progressPercent = totalLessons == 0 ? null : (completedLessons * 100.0) / totalLessons;
     return new CompilationView(

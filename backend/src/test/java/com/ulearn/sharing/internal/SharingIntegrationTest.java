@@ -321,6 +321,27 @@ class SharingIntegrationTest extends BaseIntegrationTest {
   }
 
   @Test
+  void hidesSoftDeletedMemberFromSharedCompilationContents() throws Exception {
+    UUID kept = addCourse(COURSE_PLAYLIST, video("s1", "Intro", 0, 90));
+    UUID removed = addCourse(SECOND_PLAYLIST, video("p1", "Practice", 0, 30));
+    UUID compilationId = createCompilation("Shared bundle");
+    addMember(compilationId, kept).andExpect(status().isOk());
+    addMember(compilationId, removed).andExpect(status().isOk());
+    String token = shareCompilation(compilationId);
+
+    mockMvc
+        .perform(delete("/api/courses/" + removed).with(basic()))
+        .andExpect(status().isNoContent());
+
+    mockMvc
+        .perform(get("/api/public/shares/" + token))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.compilation.courses.length()").value(1))
+        .andExpect(jsonPath("$.compilation.courses[0].name").value("Shared " + COURSE_PLAYLIST))
+        .andExpect(jsonPath("$.compilation.courses[0].position").value(0));
+  }
+
+  @Test
   void shareTouchesOnlyTheTargetResource() throws Exception {
     UUID courseId = addCourse(COURSE_PLAYLIST, video("s1", "Intro", 0, 90));
     UUID otherCourseId = addCourse(SECOND_PLAYLIST, video("p1", "Practice", 0, 30));

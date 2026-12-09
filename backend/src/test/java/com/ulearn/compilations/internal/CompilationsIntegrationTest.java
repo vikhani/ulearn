@@ -299,6 +299,58 @@ class CompilationsIntegrationTest extends BaseIntegrationTest {
         .andExpect(jsonPath("$.title").value("Invalid compilation request"));
   }
 
+  @Test
+  void hidesSoftDeletedMembersWithoutBreakingTheCompilation() throws Exception {
+    UUID kept = addCourse(PLAYLIST_A, video("a1", "A1", 0, 100), video("a2", "A2", 1, 100));
+    UUID removed = addCourse(PLAYLIST_B, video("b1", "B1", 0, 100));
+    markLesson(kept, lessonId(PLAYLIST_A, "a1"));
+    markLesson(removed, lessonId(PLAYLIST_B, "b1"));
+    UUID compilationId = createCompilation("Bundle");
+    addMember(compilationId, kept).andExpect(status().isOk());
+    addMember(compilationId, removed).andExpect(status().isOk());
+
+    // Soft-deleting a member must not break its compilation (ADR-0006): it resolves as hidden.
+    mockMvc
+        .perform(delete("/api/courses/" + removed).with(basic()))
+        .andExpect(status().isNoContent());
+
+    mockMvc
+        .perform(get("/api/compilations").with(basic()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.length()").value(1))
+        .andExpect(jsonPath("$[0].courses.length()").value(1))
+        .andExpect(jsonPath("$[0].courses[0].courseId").value(kept.toString()))
+        .andExpect(jsonPath("$[0].courses[0].position").value(0))
+        .andExpect(jsonPath("$[0].progress.completedLessons").value(1))
+        .andExpect(jsonPath("$[0].progress.totalLessons").value(2));
+
+    mockMvc
+        .perform(get(compilationUrl(compilationId)).with(basic()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.courses.length()").value(1))
+        .andExpect(jsonPath("$.courses[0].courseId").value(kept.toString()));
+  }
+
+  @Test
+  void reordersVisibleMembersWhenMemberIsHidden() throws Exception {
+    UUID visible = addCourse(PLAYLIST_A, video("a1", "A1", 0, 100));
+    UUID hidden = addCourse(PLAYLIST_B, video("b1", "B1", 0, 100));
+    UUID compilationId = createCompilation("Bundle");
+    addMember(compilationId, visible).andExpect(status().isOk());
+    addMember(compilationId, hidden).andExpect(status().isOk());
+
+    mockMvc
+        .perform(delete("/api/courses/" + hidden).with(basic()))
+        .andExpect(status().isNoContent());
+
+    // Reordering the visible member must not fail because a hidden member still holds a position.
+    reorder(compilationId, List.of(visible))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.courses.length()").value(1))
+        .andExpect(jsonPath("$.courses[0].courseId").value(visible.toString()))
+        .andExpect(jsonPath("$.courses[0].position").value(0));
+  }
+
   private UUID createCompilation(String title) throws Exception {
     MvcResult result =
         mockMvc
