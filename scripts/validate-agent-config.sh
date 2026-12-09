@@ -75,9 +75,10 @@ if (block.length === 0) {
   process.exit(1);
 }
 for (const line of block) {
-  // Accept keys (bare or quoted), nested mappings, and list items; opencode
-  // agent frontmatter nests permission maps and quotes glob keys such as "*".
-  if (!/^\s*("[^"]*"|[A-Za-z0-9_-]+)\s*:/.test(line) && !/^\s*-\s/.test(line)) {
+  // Accept keys (bare or quoted), nested mappings, list items, and indented
+  // continuation lines (block scalars such as "description: >"); opencode agent
+  // frontmatter nests permission maps and quotes glob keys such as "*".
+  if (!/^\s*("[^"]*"|[A-Za-z0-9_-]+)\s*:/.test(line) && !/^\s*-\s/.test(line) && !/^\s+\S/.test(line)) {
     console.error(`not a YAML key/value or list item: ${line}`);
     process.exit(1);
   }
