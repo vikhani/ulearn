@@ -257,7 +257,7 @@
     "flows": ["FLOW-7"],
     "dependencies": ["TASK-24"],
     "specFilePath": ".agent/tasks/TASK-26.json",
-    "passes": false
+    "passes": true
   },
   {
     "id": "TASK-27",

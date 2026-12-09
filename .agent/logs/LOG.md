@@ -2,13 +2,21 @@
 
 `Current Status`
 =================
-**Last Updated:** 2026-12-08 21:15
-**Tasks Completed:** 27
-**Current Task:** TASK-34 Complete
+**Last Updated:** 2026-12-09 09:37
+**Tasks Completed:** 28
+**Current Task:** TASK-26 Complete
 
 ----------------------------------------------
 
 ## Session Log
+
+### 2026-12-09 — TASK-26: Document the sharing API (FLOW-7)
+
+- Added `docs/api/sharing.md` in the style of the other API docs: the six share endpoints (`POST`/`GET` under `/api/courses/{id}/shares` and `/api/compilations/{id}/shares`, `DELETE /api/shares/{id}`, anonymous `GET /api/public/shares/{link}`), the shared `ShareView` shape, the token/alias model (256-bit `SecureRandom` base64url token stored only as a SHA-256 hash and returned once; optional owner-chosen slug stored plaintext, case-insensitively unique, 3-32 chars `[A-Za-z0-9_-]`, reserved words rejected, capped below token length — ADR-0010), visibility semantics (private default; sharing flips to `SHARED`; going private revokes every active link), the public read-only guarantees (no progress, no import, no owner data; `404` on unknown/revoked/private), the `application/problem+json` error table, and the `shares` table (incl. the `lower(slug) WHERE slug IS NOT NULL AND revoked_at IS NULL` unique index). Cross-linked from the API reference table in `docs/development.md`.
+- Verified every example against the running backend with `curl`: create generated (`201`, relative `/s/<43-char-token>`, `slug` null) and aliased (`201`, `/s/<alias>`); anonymous resolve of a course (contents only, no progress) and a compilation; list (`url` null for generated links); duplicate alias `409 Share link taken`; malformed and reserved alias `400 Invalid share link`; revoke `204` then public `404`; already-revoked `404`; management without credentials `401`; and private-revokes-links (set `PRIVATE` → link `404` and list empty). Corrected the draft to match observed output: default `url` is relative, and sharing errors emit only `title`/`status`/`detail` (no `instance`).
+- Playwright smoke of the public page: `/s/sharing-doc-smoke` rendered the read-only course view (lessons + durations + YouTube links, "Read-only view. Progress is not shared, and there is nothing to import."), console clean (`TASK-26-1.png`); after revoke the same URL showed "This link isn't available" with the expected single `404` console entry (`TASK-26-2.png`).
+- Also fixed `scripts/dev.sh`: the empty `boot_run_args` array tripped `set -u` under macOS bash 3.2 (`boot_run_args[@]: unbound variable`), so the backend never started on a default (no-profile) run. Guarded the expansion; `npm run dev` now boots the default (real YouTube) profile.
+- No production code changed. Frontend unaffected by the docs; root docs are not covered by Prettier (config lives in `frontend/`), matching the existing API docs.
 
 ### 2026-12-08 — TASK-34: Hide soft-deleted member courses in compilations (debt fix, FLOW-6)
 
