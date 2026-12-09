@@ -6,6 +6,7 @@ export type LessonProgress = {
   completed: boolean
   manualOverride: boolean
   maxWatchedSeconds: number
+  resumePositionSeconds: number
 }
 
 export type CourseProgress = {

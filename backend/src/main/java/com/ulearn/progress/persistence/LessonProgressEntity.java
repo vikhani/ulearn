@@ -46,6 +46,9 @@ public class LessonProgressEntity {
   @Column(name = "max_watched_seconds", nullable = false)
   private int maxWatchedSeconds;
 
+  @Column(name = "last_position_seconds", nullable = false)
+  private int lastPositionSeconds;
+
   @Column(name = "manual_override", nullable = false)
   private boolean manualOverride;
 
@@ -62,21 +65,29 @@ public class LessonProgressEntity {
     this.playlistLessonId = playlistLessonId;
     this.state = ProgressState.IN_PROGRESS;
     this.maxWatchedSeconds = 0;
+    this.lastPositionSeconds = 0;
     this.manualOverride = false;
   }
 
   /**
-   * Records an automatic heartbeat: the watched time is monotonic (never decreases), and the state
-   * is derived from the threshold unless a manual mark currently takes precedence.
+   * Records an automatic heartbeat: the watched time is monotonic (never decreases), the last
+   * reported position moves with the player (clamped to the Lesson's duration), and the state is
+   * derived from the threshold unless a manual mark currently takes precedence.
    */
   public void recordAutomatic(int watchedSeconds, int durationSeconds, double threshold) {
     this.maxWatchedSeconds = Math.max(this.maxWatchedSeconds, watchedSeconds);
+    this.lastPositionSeconds = clampToDuration(watchedSeconds, durationSeconds);
     if (!manualOverride) {
       this.state =
           reachesThreshold(durationSeconds, threshold)
               ? ProgressState.COMPLETE
               : ProgressState.IN_PROGRESS;
     }
+  }
+
+  private static int clampToDuration(int seconds, int durationSeconds) {
+    int nonNegative = Math.max(0, seconds);
+    return durationSeconds > 0 ? Math.min(nonNegative, durationSeconds) : nonNegative;
   }
 
   /** Sets a manual mark that takes precedence over automatic tracking until cleared. */

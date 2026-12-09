@@ -7,6 +7,7 @@ type LessonPlayerProps = {
   lessonId: string
   videoId: string
   title: string
+  startSeconds?: number
   onHeartbeat: (lessonId: string, watchedSeconds: number) => void
 }
 
@@ -17,10 +18,12 @@ export function LessonPlayer({
   lessonId,
   videoId,
   title,
+  startSeconds = 0,
   onHeartbeat,
 }: LessonPlayerProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const playerRef = useRef<YouTubePlayer | null>(null)
+  const startSecondsRef = useRef(startSeconds)
   const [status, setStatus] = useState<PlayerStatus>('loading')
 
   const getWatchedSeconds = useCallback(
@@ -40,6 +43,7 @@ export function LessonPlayer({
     let cancelled = false
     createYouTubePlayer(container, {
       videoId,
+      startSeconds: startSecondsRef.current,
       onStateChange,
       onError: () => {
         if (!cancelled) setStatus('error')

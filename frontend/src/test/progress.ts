@@ -9,6 +9,7 @@ export function lessonProgressFixture(
     completed: false,
     manualOverride: false,
     maxWatchedSeconds: 0,
+    resumePositionSeconds: 0,
     ...overrides,
   }
 }
