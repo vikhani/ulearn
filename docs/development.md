@@ -90,12 +90,13 @@ All configuration comes from environment variables; no secrets are baked into im
 
 | Job            | Runs when                                                    | Does                                                                                                                                        |
 | -------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `changes`      | always                                                       | classifies changed paths into `backend`, `frontend`, `docker`, `openspec`, and `agent`                                                       |
+| `changes`      | always                                                       | classifies changed paths into `backend`, `frontend`, `docker`, `openspec`, `agent`, and `e2e`                                                |
 | `backend`      | `backend/**` changed                                         | `./gradlew --no-daemon build` (Temurin 21, Gradle cache); fails on coverage below threshold, ArchUnit, Checkstyle, or formatting violations |
 | `frontend`     | `frontend/**` changed                                        | `npm ci`, `npm run lint`, `npm test` (coverage-enforced), `npm run build`                                                                   |
 | `openspec`     | `openspec/**` changed                                        | installs `@fission-ai/openspec@1.17.0`, `openspec validate --strict`                                                                        |
 | `agent-config` | agent/tooling paths changed (see below)                      | `./scripts/validate-agent-config.sh`                                                                                                        |
 | `docker`       | `backend/**`, `frontend/**`, or `docker-compose.yml` changed | `docker compose build`                                                                                                                      |
+| `e2e`          | `backend/**`, `frontend/**`, `tests/**`, `playwright.config.ts`, the root package files, or the workflow changed | starts a `postgres:16` service, boots the backend on the `stub` profile, builds and serves the frontend, installs Chromium, runs `npx playwright test` |
 
 A job skipped by its `if` condition reports a **successful** status, so the required checks stay satisfied for changes that do not touch their paths — a skipped job does not leave a check pending. That is why the pipeline uses a change-detection job rather than workflow-level `paths`/`paths-ignore`, which would leave required checks pending and block merges.
 
@@ -110,9 +111,9 @@ Additional free automations:
 
 ### Required checks and secrets
 
-To gate merges, enable branch protection on `main` and require the CI checks (`backend`, `frontend`, `openspec`, `docker`, and `agent-config`). This is free for public repositories.
+To gate merges, enable branch protection on `main` and require the CI checks (`backend`, `frontend`, `openspec`, `docker`, `agent-config`, and `e2e`). This is free for public repositories.
 
-Provide `YOUTUBE_API_KEY`, `BOOTSTRAP_USERNAME`, and `BOOTSTRAP_PASSWORD` as GitHub Actions secrets if any job needs them; the current jobs do not require secrets.
+Provide `YOUTUBE_API_KEY`, `BOOTSTRAP_USERNAME`, and `BOOTSTRAP_PASSWORD` as GitHub Actions secrets if any job needs them; no job requires secrets. The `e2e` job uses a dummy `YOUTUBE_API_KEY` and the inlined bootstrap test credentials (`test-user` / `test-password`) against the `stub` profile, so it runs entirely on free GitHub-hosted runners and service containers.
 
 ## Testing notes
 
