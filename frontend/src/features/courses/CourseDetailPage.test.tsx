@@ -138,9 +138,18 @@ describe('CourseDetailPage', () => {
       ),
     ).toBeInTheDocument()
 
-    const rows = within(
-      screen.getByRole('list', { name: 'Lessons' }),
-    ).getAllByRole('listitem')
+    const lessonsList = screen.getByRole('list', { name: 'Lessons' })
+    expect(lessonsList).toHaveClass('lg:absolute')
+    expect(lessonsList).toHaveClass('lg:inset-0')
+    expect(lessonsList).toHaveClass('lg:overflow-y-auto')
+    expect(lessonsList).toHaveClass('lg:overscroll-contain')
+
+    const listWrapper = lessonsList.parentElement
+    expect(listWrapper).toHaveClass('lg:relative')
+    expect(listWrapper).toHaveClass('lg:min-h-0')
+    expect(listWrapper?.parentElement).not.toHaveClass('items-start')
+
+    const rows = within(lessonsList).getAllByRole('listitem')
     expect(rows).toHaveLength(3)
     expect(rows[0]).toHaveTextContent(/^1First lesson/)
     expect(rows[1]).toHaveTextContent(/^2Second lesson/)
