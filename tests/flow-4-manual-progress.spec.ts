@@ -90,7 +90,16 @@ test.describe('FLOW-4: adjust progress manually', () => {
     await expect(progressSummary(page)).toHaveText(summaryText(1, total))
 
     await page.reload()
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Stub Study Playlist' }),
+    ).toBeVisible()
     await expect(progressSummary(page)).toHaveText(summaryText(1, total))
+    await expect(
+      lessonRow(page, lesson.title).getByRole('button', {
+        name: lesson.title,
+        exact: true,
+      }),
+    ).toBeVisible()
 
     await lessonRow(page, lesson.title)
       .getByRole('button', { name: lesson.title, exact: true })
