@@ -8,18 +8,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { getAuth, signOut } from '@/shared/auth/store'
+import { getAuth } from '@/shared/auth/store'
+import { useSignOut } from '@/shared/auth/useSignOut'
 
 /** Shows the signed-in username as an account menu and clears the session on log out. */
 export function AccountMenu() {
   const navigate = useNavigate()
+  const signOut = useSignOut()
   const auth = getAuth()
   if (!auth) return null
-
-  function handleSignOut() {
-    signOut()
-    navigate('/login', { replace: true })
-  }
 
   return (
     <div className="ml-auto flex items-center gap-3">
@@ -40,7 +37,7 @@ export function AccountMenu() {
             Account settings
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={handleSignOut}>
+          <DropdownMenuItem onSelect={() => signOut()}>
             <LogOut aria-hidden />
             Log out
           </DropdownMenuItem>

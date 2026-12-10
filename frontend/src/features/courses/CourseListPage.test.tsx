@@ -142,6 +142,33 @@ describe('CourseListPage', () => {
     expect(within(cards[1]).getByText('Existing course')).toBeInTheDocument()
   })
 
+  it('sends the preferred course visibility when adding', async () => {
+    const added = courseFixture({ id: 'c1' })
+    const posts: RequestInit[] = []
+    fetchMock.mockImplementation((url: string, init: RequestInit = {}) => {
+      if (url.endsWith('/api/preferences')) {
+        return Promise.resolve(
+          jsonResponse({ theme: 'LIGHT', defaultCourseVisibility: 'SHARED' }),
+        )
+      }
+      if (init.method === 'POST') {
+        posts.push(init)
+        return Promise.resolve(jsonResponse(added, 201))
+      }
+      return listResponse([])
+    })
+    renderList()
+    const user = await openDialog()
+    await user.type(screen.getByLabelText('Playlist URL'), PLAYLIST_URL)
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+
+    await waitFor(() => expect(posts).toHaveLength(1))
+    expect(JSON.parse(String(posts[0].body))).toEqual({
+      url: PLAYLIST_URL,
+      visibility: 'SHARED',
+    })
+  })
+
   it('rejects a non-playlist URL before sending a request', async () => {
     fetchMock.mockImplementation(() => listResponse([]))
     renderList()

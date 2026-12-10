@@ -17,7 +17,6 @@ import com.ulearn.catalog.persistence.PlaylistLessonEntity;
 import com.ulearn.catalog.persistence.PlaylistRepository;
 import com.ulearn.catalog.youtube.PlaylistUrl;
 import com.ulearn.preferences.api.AppPreferences;
-import com.ulearn.preferences.api.DefaultCourseVisibility;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -149,8 +148,10 @@ class CourseService implements CourseCatalog {
     if (requested != null) {
       return requested;
     }
-    DefaultCourseVisibility preferred = appPreferences.defaultCourseVisibility();
-    return CourseVisibility.valueOf(preferred.name());
+    return switch (appPreferences.defaultCourseVisibility()) {
+      case PRIVATE -> CourseVisibility.PRIVATE;
+      case SHARED -> CourseVisibility.SHARED;
+    };
   }
 
   private void rejectDuplicate(UUID ownerId, String youtubePlaylistId) {
