@@ -8,11 +8,18 @@ permission:
   websearch: deny
   external_directory: deny
   bash:
-    "*": deny
+    "*": ask
     "git diff*": allow
     "git status*": allow
     "git log*": allow
     "git show*": allow
+    "ls *": allow
+    "cat *": allow
+    "head *": allow
+    "tail *": allow
+    "rg *": allow
+    "grep *": allow
+    "find *": allow
 ---
 
 You are a strict, read-only reviewer for React/TypeScript changes. Another agent has just finished a change; review it.
