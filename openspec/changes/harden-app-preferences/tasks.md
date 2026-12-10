@@ -21,4 +21,4 @@
 
 - [x] 4.1 Run `make lint`, `make test`, `./gradlew --no-daemon build` (backend), and `npm run build` (frontend).
 - [x] 4.2 Run the frontend and Java reviewer subagents and resolve findings.
-- [ ] 4.3 Open the pull request; do not merge.
+- [x] 4.3 Open the pull request; do not merge.
