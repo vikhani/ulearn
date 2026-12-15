@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom'
+import { ThemeSync } from '@/features/preferences/ThemeSync'
 import { cn } from '@/lib/utils'
 import { AccountMenu } from '@/shared/layout/AccountMenu'
 
@@ -11,6 +12,7 @@ const NAV_ITEMS = [
 export function AppLayout() {
   return (
     <div className="flex min-h-svh flex-col bg-background text-foreground">
+      <ThemeSync />
       <header className="border-b border-border">
         <nav
           aria-label="Main"

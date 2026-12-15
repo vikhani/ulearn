@@ -70,6 +70,7 @@ Endpoint-level documentation for each capability lives under `docs/api/`:
 | Plans (goals and study plans) | `docs/api/plans.md` |
 | Compilations (bundles, weighted progress) | `docs/api/compilations.md` |
 | Sharing (links, visibility, public read-only view) | `docs/api/sharing.md` |
+| Preferences (theme, default course visibility) | `docs/api/preferences.md` |
 
 Every endpoint requires authentication and scopes data to the authenticated owner. Errors use the
 `application/problem+json` envelope (`{ type, title, status, detail }`).

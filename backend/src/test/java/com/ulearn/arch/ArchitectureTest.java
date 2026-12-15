@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 class ArchitectureTest {
 
   private static final Set<String> CAPABILITIES =
-      Set.of("accounts", "catalog", "progress", "plans", "compilations", "sharing");
+      Set.of("accounts", "catalog", "progress", "plans", "compilations", "sharing", "preferences");
 
   private static final String[] CAPABILITY_PACKAGES =
       CAPABILITIES.stream()

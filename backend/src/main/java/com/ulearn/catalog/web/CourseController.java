@@ -34,7 +34,7 @@ public class CourseController {
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
   CourseView add(@Valid @RequestBody AddCourseRequest request) {
-    return courseCatalog.addCourse(request.url());
+    return courseCatalog.addCourse(request.url(), request.visibility());
   }
 
   @GetMapping
@@ -63,7 +63,8 @@ public class CourseController {
     return courseCatalog.resyncCourse(courseId);
   }
 
-  public record AddCourseRequest(@NotBlank(message = "url is required") String url) {}
+  public record AddCourseRequest(
+      @NotBlank(message = "url is required") String url, CourseVisibility visibility) {}
 
   public record UpdateCourseRequest(
       @Size(max = 200, message = "name must be at most 200 characters") String name,

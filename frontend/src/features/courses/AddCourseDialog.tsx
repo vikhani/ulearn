@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { usePreferences } from '@/features/preferences/api'
 import { useAddCourse } from './api'
 import { addCourseFailure, INVALID_PLAYLIST_URL, isPlaylistUrl } from './errors'
 
@@ -35,6 +36,7 @@ type AddCourseDialogProps = {
 /** Adds a course from a playlist URL, mapping server failures to the FLOW-2 messages. */
 export function AddCourseDialog({ open, onOpenChange }: AddCourseDialogProps) {
   const addCourse = useAddCourse()
+  const preferences = usePreferences()
   const {
     register,
     handleSubmit,
@@ -53,7 +55,10 @@ export function AddCourseDialog({ open, onOpenChange }: AddCourseDialogProps) {
 
   async function onSubmit(values: AddCourseValues) {
     try {
-      await addCourse.mutateAsync(values.url.trim())
+      await addCourse.mutateAsync({
+        url: values.url.trim(),
+        visibility: preferences.data?.defaultCourseVisibility,
+      })
       toast.success('Course added')
       handleOpenChange(false)
     } catch (error) {

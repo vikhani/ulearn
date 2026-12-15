@@ -1,21 +1,19 @@
-import { ExternalLink, Loader2, RefreshCw } from 'lucide-react'
+import { Loader2, RefreshCw } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { CoursePlanTab } from '@/features/plans/CoursePlanTab'
 import { CourseProgressPanel } from '@/features/progress/CourseProgressPanel'
-import { LessonActions } from '@/features/progress/LessonActions'
 import { LessonPlayer } from '@/features/progress/LessonPlayer'
+import { LessonRow } from '@/features/progress/LessonRow'
 import { useCourseProgress, useHeartbeat } from '@/features/progress/api'
-import type { LessonProgress } from '@/features/progress/types'
 import { ShareButton } from '@/features/sharing/ShareButton'
 import { ApiError } from '@/shared/api/client'
 import { cn } from '@/lib/utils'
 import { useCourse, useResyncCourse } from './api'
 import { resyncCourseFailure } from './errors'
-import { formatDate, formatDuration } from './format'
-import type { Lesson } from './types'
+import { formatDate } from './format'
 
 /** Shows one owned course: its lessons, the embedded player, and progress. */
 export function CourseDetailPage() {
@@ -144,38 +142,54 @@ export function CourseDetailPage() {
             This course has no lessons yet.
           </p>
         ) : (
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             {selectedLesson ? (
-              <LessonPlayer
-                key={selectedLesson.id}
-                lessonId={selectedLesson.id}
-                videoId={selectedLesson.videoId}
-                title={selectedLesson.title}
-                onHeartbeat={(lessonId, watchedSeconds) =>
-                  heartbeat.mutate({ lessonId, watchedSeconds })
-                }
-              />
+              progress.isPending ? (
+                <div
+                  role="status"
+                  className="flex aspect-video items-center justify-center gap-2 rounded-xl border border-border bg-muted text-sm text-muted-foreground"
+                >
+                  <Loader2 className="animate-spin" aria-hidden />
+                  Loading player…
+                </div>
+              ) : (
+                <LessonPlayer
+                  key={selectedLesson.id}
+                  lessonId={selectedLesson.id}
+                  videoId={selectedLesson.videoId}
+                  title={selectedLesson.title}
+                  startSeconds={
+                    progressByLesson.get(selectedLesson.id)
+                      ?.resumePositionSeconds ?? 0
+                  }
+                  onHeartbeat={(lessonId, watchedSeconds) =>
+                    heartbeat.mutate({ lessonId, watchedSeconds })
+                  }
+                />
+              )
             ) : (
               <div className="flex aspect-video items-center justify-center rounded-xl border border-dashed border-border px-6 text-center text-sm text-muted-foreground">
                 Select an available lesson to start watching.
               </div>
             )}
 
-            <ol
-              aria-label="Lessons"
-              className="flex flex-col divide-y divide-border rounded-xl border border-border"
-            >
-              {lessons.map((lesson) => (
-                <LessonRow
-                  key={lesson.id}
-                  courseId={course.data.id}
-                  lesson={lesson}
-                  progress={progressByLesson.get(lesson.id)}
-                  selected={lesson.id === selectedLessonId}
-                  onSelect={setSelectedLessonId}
-                />
-              ))}
-            </ol>
+            <div className="lg:relative lg:min-h-0">
+              <ol
+                aria-label="Lessons"
+                className="flex flex-col divide-y divide-border rounded-xl border border-border lg:absolute lg:inset-0 lg:overflow-y-auto lg:overscroll-contain"
+              >
+                {lessons.map((lesson) => (
+                  <LessonRow
+                    key={lesson.id}
+                    courseId={course.data.id}
+                    lesson={lesson}
+                    progress={progressByLesson.get(lesson.id)}
+                    selected={lesson.id === selectedLessonId}
+                    onSelect={setSelectedLessonId}
+                  />
+                ))}
+              </ol>
+            </div>
           </div>
         ))}
 
@@ -212,88 +226,6 @@ function TabButton({
     >
       {children}
     </button>
-  )
-}
-
-type LessonRowProps = {
-  courseId: string
-  lesson: Lesson
-  progress: LessonProgress | undefined
-  selected: boolean
-  onSelect: (lessonId: string) => void
-}
-
-function LessonRow({
-  courseId,
-  lesson,
-  progress,
-  selected,
-  onSelect,
-}: LessonRowProps) {
-  return (
-    <li className="flex items-center gap-3 px-5 py-3">
-      <span className="w-6 text-sm tabular-nums text-muted-foreground">
-        {lesson.position + 1}
-      </span>
-      <div className="min-w-0 flex-1">
-        {lesson.available ? (
-          <button
-            type="button"
-            onClick={() => onSelect(lesson.id)}
-            aria-current={selected ? 'true' : undefined}
-            className={cn(
-              'block w-full truncate text-left font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-              selected && 'text-primary',
-            )}
-          >
-            {lesson.title}
-          </button>
-        ) : (
-          <p className="truncate font-medium text-muted-foreground">
-            {lesson.title}
-          </p>
-        )}
-        {!lesson.available && (
-          <p className="text-xs text-muted-foreground">
-            Unavailable — mark complete manually
-          </p>
-        )}
-      </div>
-      <LessonStateBadge completed={progress?.completed ?? false} />
-      <LessonActions
-        courseId={courseId}
-        lessonId={lesson.id}
-        lessonTitle={lesson.title}
-        progress={progress}
-      />
-      <span className="text-sm tabular-nums text-muted-foreground">
-        {formatDuration(lesson.durationSeconds)}
-      </span>
-      <a
-        href={lesson.youtubeUrl}
-        target="_blank"
-        rel="noreferrer"
-        aria-label={`Open ${lesson.title} on YouTube`}
-        className="text-muted-foreground underline-offset-4 hover:text-foreground"
-      >
-        <ExternalLink className="size-4" aria-hidden />
-      </a>
-    </li>
-  )
-}
-
-function LessonStateBadge({ completed }: { completed: boolean }) {
-  return (
-    <span
-      className={cn(
-        'rounded-full px-2 py-0.5 text-xs',
-        completed
-          ? 'bg-primary/10 text-primary'
-          : 'bg-muted text-muted-foreground',
-      )}
-    >
-      {completed ? 'Complete' : 'In progress'}
-    </span>
   )
 }
 

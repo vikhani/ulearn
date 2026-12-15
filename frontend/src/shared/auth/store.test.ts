@@ -106,6 +106,30 @@ describe('auth store', () => {
     store.clearAuth()
     expect(store.getAuth()).toBeNull()
   })
+
+  it('replaces the stored password for the current session', async () => {
+    const store = await loadStore()
+    store.setAuth('admin', 'old-secret', 'user-1')
+
+    const updated = store.updatePassword('new-secret-1')
+
+    expect(updated.username).toBe('admin')
+    expect(updated.id).toBe('user-1')
+    expect(updated.header).toBe(`Basic ${btoa('admin:new-secret-1')}`)
+    expect(store.getAuthHeader()).toBe(`Basic ${btoa('admin:new-secret-1')}`)
+    expect(JSON.parse(sessionStorage.getItem(STORAGE_KEY)!)).toMatchObject({
+      username: 'admin',
+      id: 'user-1',
+      header: `Basic ${btoa('admin:new-secret-1')}`,
+    })
+  })
+
+  it('rejects password refresh when signed out', async () => {
+    const store = await loadStore()
+    expect(() => store.updatePassword('new-secret-1')).toThrow(
+      'No authenticated session to update',
+    )
+  })
 })
 
 describe('auth session lifecycle', () => {
@@ -121,10 +145,13 @@ describe('auth session lifecycle', () => {
 
   it('signs in through GET /api/account and stores the identity', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ id: 'user-1', username: 'admin' }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      }),
+      new Response(
+        JSON.stringify({ id: 'user-1', username: 'admin', displayName: null }),
+        {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      ),
     )
     vi.stubGlobal('fetch', fetchMock)
     const store = await loadStore()

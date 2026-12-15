@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/shared/api/client'
-import type { Course } from './types'
+import type { Course, CourseVisibility } from './types'
 
 export const coursesQueryKey = ['courses'] as const
 
@@ -26,12 +26,21 @@ export function useCourse(courseId: string | undefined) {
   })
 }
 
+export type AddCourseInput = {
+  url: string
+  visibility?: CourseVisibility
+}
+
 /** Adds a course by playlist URL and keeps the list in sync on success. */
 export function useAddCourse() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (url: string) => api.post<Course>('/api/courses', { url }),
+    mutationFn: ({ url, visibility }: AddCourseInput) =>
+      api.post<Course>(
+        '/api/courses',
+        visibility ? { url, visibility } : { url },
+      ),
     onSuccess: (course) => {
       queryClient.setQueryData<Course[]>(coursesQueryKey, (current) => [
         course,

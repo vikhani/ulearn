@@ -87,6 +87,85 @@ class ProgressTrackingIntegrationTest extends BaseIntegrationTest {
   }
 
   @Test
+  void heartbeatRecordsTheResumePosition() throws Exception {
+    UUID courseId = addCourse(video("v1", "First", 0, 100));
+
+    mockMvc
+        .perform(
+            post(heartbeatUrl(courseId, lessonId("v1")))
+                .with(basic())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"watchedSeconds\":50}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.resumePositionSeconds").value(50));
+  }
+
+  @Test
+  void courseProgressReturnsTheRecordedResumePosition() throws Exception {
+    UUID courseId = addCourse(video("v1", "First", 0, 100));
+    heartbeat(courseId, lessonId("v1"), 50);
+
+    mockMvc
+        .perform(get(courseProgressUrl(courseId)).with(basic()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.lessons[0].resumePositionSeconds").value(50));
+  }
+
+  @Test
+  void resumePositionRestartsAtOrAfterTheCompletionThreshold() throws Exception {
+    UUID courseId = addCourse(video("v1", "First", 0, 100));
+    UUID lessonId = lessonId("v1");
+
+    heartbeat(courseId, lessonId, 50).andExpect(jsonPath("$.resumePositionSeconds").value(50));
+    heartbeat(courseId, lessonId, 95).andExpect(jsonPath("$.resumePositionSeconds").value(0));
+    heartbeat(courseId, lessonId, 100).andExpect(jsonPath("$.resumePositionSeconds").value(0));
+  }
+
+  @Test
+  void completedLessonResumesFromTheBeginning() throws Exception {
+    UUID courseId = addCourse(video("v1", "First", 0, 100));
+    UUID lessonId = lessonId("v1");
+
+    heartbeat(courseId, lessonId, 50).andExpect(jsonPath("$.resumePositionSeconds").value(50));
+    markLesson(courseId, lessonId, true).andExpect(jsonPath("$.resumePositionSeconds").value(0));
+  }
+
+  @Test
+  void lessonWithoutPositionResumesFromTheBeginning() throws Exception {
+    UUID courseId = addCourse(video("v1", "First", 0, 100));
+
+    mockMvc
+        .perform(get(courseProgressUrl(courseId)).with(basic()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.lessons[0].resumePositionSeconds").value(0));
+  }
+
+  @Test
+  void resumePositionsAreIsolatedBetweenUsers() throws Exception {
+    UUID courseId = addCourse(video("v1", "First", 0, 100));
+    heartbeat(courseId, lessonId("v1"), 50)
+        .andExpect(jsonPath("$.resumePositionSeconds").value(50));
+
+    UserEntity secondUser = userRepository.save(new UserEntity("second-user", "Second User"));
+    PlaylistEntity playlist = playlistRepository.findByYoutubePlaylistId(PLAYLIST_ID).orElseThrow();
+    CourseEntity secondCourse =
+        courseRepository.save(
+            new CourseEntity(
+                secondUser.getId(),
+                playlist,
+                "Second",
+                "https://www.youtube.com/playlist?list=" + PLAYLIST_ID));
+
+    SecurityContextHolder.getContext()
+        .setAuthentication(
+            new UsernamePasswordAuthenticationToken("second-user", "n/a", List.of()));
+
+    CourseProgressView secondProgress = progressTracking.getCourseProgress(secondCourse.getId());
+    assertThat(secondProgress.lessons()).hasSize(1);
+    assertThat(secondProgress.lessons().get(0).resumePositionSeconds()).isZero();
+  }
+
+  @Test
   void repeatedHeartbeatsAreIdempotentAndMonotonic() throws Exception {
     UUID courseId = addCourse(video("v1", "First", 0, 100));
     UUID lessonId = lessonId("v1");

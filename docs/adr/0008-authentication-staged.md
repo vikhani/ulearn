@@ -14,6 +14,6 @@ Implement the first version with HTTP Basic authentication against a single user
 ## Consequences
 
 - For now there is effectively one identity; sharing still works but shares that single user's Courses.
-- The bootstrap password comes from environment configuration, never the repository.
+- The bootstrap password comes from environment configuration and is the initial password for a fresh account; the credential is seeded once and not refreshed on restart (ADR-0011).
 - A later change implements the multi-user spec; the interim Basic-auth path is replaced, not extended.
 - Capabilities must not assume a user id beyond "the authenticated user", so the swap stays local to the accounts capability.

@@ -105,8 +105,9 @@ describe('CourseDetailPage', () => {
           lessonId: 'l1',
           completed: true,
           state: 'COMPLETE',
+          maxWatchedSeconds: 95,
         }),
-        lessonProgressFixture({ lessonId: 'l2' }),
+        lessonProgressFixture({ lessonId: 'l2', maxWatchedSeconds: 70 }),
         lessonProgressFixture({ lessonId: 'l3' }),
       ],
     })
@@ -131,22 +132,41 @@ describe('CourseDetailPage', () => {
     ).toHaveAttribute('href', '/courses')
 
     expect(screen.getByText('1/3 complete · 33%')).toBeInTheDocument()
-    expect(screen.getByRole('progressbar')).toHaveAttribute('value', '33')
+    expect(
+      screen.getByRole('progressbar', { name: 'Course progress' }),
+    ).toHaveAttribute('value', '33')
     expect(
       screen.getByText(
         'Progress is tracked only when you watch inside ulearn.',
       ),
     ).toBeInTheDocument()
 
-    const rows = within(
-      screen.getByRole('list', { name: 'Lessons' }),
-    ).getAllByRole('listitem')
+    const lessonsList = screen.getByRole('list', { name: 'Lessons' })
+    expect(lessonsList).toHaveClass('lg:absolute')
+    expect(lessonsList).toHaveClass('lg:inset-0')
+    expect(lessonsList).toHaveClass('lg:overflow-y-auto')
+    expect(lessonsList).toHaveClass('lg:overscroll-contain')
+
+    const listWrapper = lessonsList.parentElement
+    expect(listWrapper).toHaveClass('lg:relative')
+    expect(listWrapper).toHaveClass('lg:min-h-0')
+    expect(listWrapper?.parentElement).not.toHaveClass('items-start')
+
+    const rows = within(lessonsList).getAllByRole('listitem')
     expect(rows).toHaveLength(3)
     expect(rows[0]).toHaveTextContent(/^1First lesson/)
     expect(rows[1]).toHaveTextContent(/^2Second lesson/)
     expect(rows[2]).toHaveTextContent(/^3Third lesson/)
     expect(within(rows[0]).getByText('1:35')).toBeInTheDocument()
     expect(within(rows[1]).getByText('2:20')).toBeInTheDocument()
+    expect(within(rows[0]).getByText('100%')).toBeInTheDocument()
+    expect(within(rows[1]).getByText('50%')).toBeInTheDocument()
+    expect(within(rows[2]).getByText('0%')).toBeInTheDocument()
+    expect(
+      within(rows[1]).getByRole('progressbar', {
+        name: 'Watched progress: Second lesson',
+      }),
+    ).toHaveAttribute('value', '50')
     expect(within(rows[0]).getByText('Complete')).toBeInTheDocument()
     expect(within(rows[1]).getByText('In progress')).toBeInTheDocument()
     expect(
@@ -157,6 +177,39 @@ describe('CourseDetailPage', () => {
         name: 'Open First lesson on YouTube',
       }),
     ).toHaveAttribute('href', 'https://www.youtube.com/watch?v=stubVideo001')
+  })
+
+  it('keeps each lesson title readable with the controls beneath it', async () => {
+    const longTitle =
+      'A very long lesson title that would otherwise collapse in the narrow list column'
+    mockApi(
+      courseFixture({ lessons: [lessonFixture({ title: longTitle })] }),
+      courseProgressFixture(),
+    )
+    renderDetail()
+
+    await screen.findByRole('heading', { name: 'Stub Study Playlist' })
+
+    const row = within(
+      screen.getByRole('list', { name: 'Lessons' }),
+    ).getByRole('listitem')
+    const title = within(row).getByRole('button', { name: longTitle })
+
+    expect(title).toHaveTextContent(longTitle)
+    expect(title).not.toHaveClass('truncate')
+    expect(title).toHaveClass('break-words')
+
+    const metadata = title.parentElement?.parentElement?.nextElementSibling
+    expect(metadata).not.toBeNull()
+    const controls = within(metadata as HTMLElement)
+    expect(controls.getByText('In progress')).toBeInTheDocument()
+    expect(
+      controls.getByRole('button', { name: `Mark complete: ${longTitle}` }),
+    ).toBeInTheDocument()
+    expect(controls.getByText('1:35')).toBeInTheDocument()
+    expect(
+      controls.getByRole('link', { name: `Open ${longTitle} on YouTube` }),
+    ).toBeInTheDocument()
   })
 
   it('shows an empty state and undefined progress for a course without lessons', async () => {
@@ -218,7 +271,16 @@ describe('CourseDetailPage', () => {
 
   it('mounts the player when an available lesson is selected', async () => {
     const user = userEvent.setup()
-    mockApi(courseFixture(), courseProgressFixture())
+    mockApi(
+      courseFixture(),
+      courseProgressFixture({
+        lessons: [
+          lessonProgressFixture({ lessonId: 'l1', resumePositionSeconds: 30 }),
+          lessonProgressFixture({ lessonId: 'l2' }),
+          lessonProgressFixture({ lessonId: 'l3' }),
+        ],
+      }),
+    )
     createPlayerMock.mockResolvedValue({
       getCurrentTime: () => 0,
       destroy: vi.fn(),
@@ -235,6 +297,7 @@ describe('CourseDetailPage', () => {
     await waitFor(() => expect(createPlayerMock).toHaveBeenCalledTimes(1))
     expect(createPlayerMock.mock.calls[0][1]).toMatchObject({
       videoId: 'stubVideo001',
+      startSeconds: 30,
     })
     expect(
       screen.getByRole('heading', { name: 'First lesson' }),
