@@ -108,7 +108,7 @@ export function CompilationMembers({
             id="add-compilation-course"
             value={selectedCourseId}
             onChange={(event) => setSelectedCourseId(event.target.value)}
-            className="h-9 min-w-56 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+            className="h-9 min-w-56 rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
           >
             <option value="">Select a course…</option>
             {available.map((course) => (

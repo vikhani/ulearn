@@ -40,9 +40,9 @@
   --glass-border: rgba(8, 6, 13, 0.1);
   --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
   --glass-shadow: 0 18px 40px -16px rgba(8, 6, 13, 0.35);
-  --ambient-1: rgba(170, 59, 255, 0.16);
-  --ambient-2: rgba(170, 59, 255, 0.13);
-  --ambient-3: rgba(170, 59, 255, 0.11);
+  --ambient-1: rgba(170, 59, 255, 0.08);
+  --ambient-2: rgba(170, 59, 255, 0.06);
+  --ambient-3: rgba(170, 59, 255, 0.05);
 
   color-scheme: light;
 }
@@ -66,9 +66,9 @@
   --glass-border: rgba(255, 255, 255, 0.14);
   --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.12);
   --glass-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.7);
-  --ambient-1: rgba(192, 132, 252, 0.22);
-  --ambient-2: rgba(192, 132, 252, 0.18);
-  --ambient-3: rgba(192, 132, 252, 0.15);
+  --ambient-1: rgba(192, 132, 252, 0.12);
+  --ambient-2: rgba(192, 132, 252, 0.1);
+  --ambient-3: rgba(192, 132, 252, 0.08);
 
   color-scheme: dark;
 }
@@ -94,9 +94,9 @@
     --glass-border: rgba(255, 255, 255, 0.14);
     --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.12);
     --glass-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.7);
-    --ambient-1: rgba(192, 132, 252, 0.22);
-    --ambient-2: rgba(192, 132, 252, 0.18);
-    --ambient-3: rgba(192, 132, 252, 0.15);
+    --ambient-1: rgba(192, 132, 252, 0.12);
+    --ambient-2: rgba(192, 132, 252, 0.1);
+    --ambient-3: rgba(192, 132, 252, 0.08);
 
     color-scheme: dark;
   }
