@@ -7,7 +7,6 @@ import com.ulearn.preferences.api.PreferencesView;
 import com.ulearn.preferences.api.Theme;
 import com.ulearn.preferences.persistence.UserPreferencesEntity;
 import com.ulearn.preferences.persistence.UserPreferencesRepository;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,23 +37,16 @@ class PreferencesService implements AppPreferences {
     return userPreferencesRepository
         .findById(currentUserProvider.currentUser().id())
         .map(UserPreferencesEntity::getDefaultCourseVisibility)
-        .orElse(DefaultCourseVisibility.PRIVATE);
+        .orElseGet(PreferencesView.defaults()::defaultCourseVisibility);
   }
 
   @Override
   @Transactional
   public PreferencesView updatePreferences(
       Theme theme, DefaultCourseVisibility defaultCourseVisibility) {
-    UUID userId = currentUserProvider.currentUser().id();
-    UserPreferencesEntity preferences =
-        userPreferencesRepository
-            .findById(userId)
-            .map(existing -> {
-              existing.update(theme, defaultCourseVisibility);
-              return existing;
-            })
-            .orElseGet(() -> new UserPreferencesEntity(userId, theme, defaultCourseVisibility));
-    return toView(userPreferencesRepository.save(preferences));
+    userPreferencesRepository.upsert(
+        currentUserProvider.currentUser().id(), theme.name(), defaultCourseVisibility.name());
+    return new PreferencesView(theme, defaultCourseVisibility);
   }
 
   private static PreferencesView toView(UserPreferencesEntity preferences) {

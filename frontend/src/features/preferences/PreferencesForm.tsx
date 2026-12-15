@@ -1,6 +1,9 @@
+import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2 } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useEffect } from 'react'
+import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
+import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -10,18 +13,25 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { useUpdatePreferences } from './api'
-import type { DefaultCourseVisibility, Preferences, Theme } from './types'
+import type { Preferences } from './types'
 
-const THEME_OPTIONS: { value: Theme; label: string }[] = [
+const preferencesSchema = z.object({
+  theme: z.enum(['LIGHT', 'DARK', 'SYSTEM']),
+  defaultCourseVisibility: z.enum(['PRIVATE', 'SHARED']),
+})
+
+type PreferencesValues = z.infer<typeof preferencesSchema>
+
+const THEME_OPTIONS = [
   { value: 'LIGHT', label: 'Light' },
   { value: 'DARK', label: 'Dark' },
   { value: 'SYSTEM', label: 'System' },
-]
+] as const
 
-const VISIBILITY_OPTIONS: { value: DefaultCourseVisibility; label: string }[] = [
+const VISIBILITY_OPTIONS = [
   { value: 'PRIVATE', label: 'Private' },
   { value: 'SHARED', label: 'Shared' },
-]
+] as const
 
 type PreferencesFormProps = {
   preferences: Preferences
@@ -30,18 +40,19 @@ type PreferencesFormProps = {
 /** Edits and saves the owner's app preferences, reporting success and failure. */
 export function PreferencesForm({ preferences }: PreferencesFormProps) {
   const updatePreferences = useUpdatePreferences()
-  const [theme, setTheme] = useState(preferences.theme)
-  const [visibility, setVisibility] = useState(
-    preferences.defaultCourseVisibility,
-  )
+  const { register, handleSubmit, reset, formState } =
+    useForm<PreferencesValues>({
+      resolver: zodResolver(preferencesSchema),
+      defaultValues: preferences,
+    })
 
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  useEffect(() => {
+    reset(preferences)
+  }, [preferences, reset])
+
+  async function onSubmit(values: PreferencesValues) {
     try {
-      await updatePreferences.mutateAsync({
-        theme,
-        defaultCourseVisibility: visibility,
-      })
+      await updatePreferences.mutateAsync(values)
       toast.success('Settings saved')
     } catch {
       toast.error("Couldn't save settings. Try again.")
@@ -49,7 +60,7 @@ export function PreferencesForm({ preferences }: PreferencesFormProps) {
   }
 
   return (
-    <form className="flex flex-col gap-6" onSubmit={onSubmit}>
+    <form className="flex flex-col gap-6" onSubmit={handleSubmit(onSubmit)}>
       <Card>
         <CardHeader>
           <CardTitle>
@@ -70,10 +81,8 @@ export function PreferencesForm({ preferences }: PreferencesFormProps) {
                 >
                   <input
                     type="radio"
-                    name="theme"
                     value={option.value}
-                    checked={theme === option.value}
-                    onChange={() => setTheme(option.value)}
+                    {...register('theme')}
                   />
                   {option.label}
                 </label>
@@ -106,10 +115,8 @@ export function PreferencesForm({ preferences }: PreferencesFormProps) {
                 >
                   <input
                     type="radio"
-                    name="defaultCourseVisibility"
                     value={option.value}
-                    checked={visibility === option.value}
-                    onChange={() => setVisibility(option.value)}
+                    {...register('defaultCourseVisibility')}
                   />
                   {option.label}
                 </label>
@@ -120,11 +127,11 @@ export function PreferencesForm({ preferences }: PreferencesFormProps) {
       </Card>
 
       <div>
-        <Button type="submit" disabled={updatePreferences.isPending}>
-          {updatePreferences.isPending && (
+        <Button type="submit" disabled={formState.isSubmitting}>
+          {formState.isSubmitting && (
             <Loader2 className="animate-spin" aria-hidden />
           )}
-          {updatePreferences.isPending ? 'Saving…' : 'Save preferences'}
+          {formState.isSubmitting ? 'Saving…' : 'Save preferences'}
         </Button>
       </div>
     </form>

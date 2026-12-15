@@ -95,6 +95,32 @@ class PreferencesIntegrationTest extends BaseIntegrationTest {
   }
 
   @Test
+  void rejectsUnknownPreferenceValues() throws Exception {
+    mockMvc
+        .perform(
+            put("/api/preferences")
+                .with(httpBasic("test-user", "test-password"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"theme\":\"NEON\",\"defaultCourseVisibility\":\"SHARED\"}"))
+        .andExpect(status().isBadRequest());
+
+    assertThat(userPreferencesRepository.count()).isZero();
+  }
+
+  @Test
+  void rejectsUnknownDefaultCourseVisibility() throws Exception {
+    mockMvc
+        .perform(
+            put("/api/preferences")
+                .with(httpBasic("test-user", "test-password"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"theme\":\"LIGHT\",\"defaultCourseVisibility\":\"PUBLIC\"}"))
+        .andExpect(status().isBadRequest());
+
+    assertThat(userPreferencesRepository.count()).isZero();
+  }
+
+  @Test
   void rejectsUnauthenticatedRequests() throws Exception {
     mockMvc.perform(get("/api/preferences")).andExpect(status().isUnauthorized());
   }

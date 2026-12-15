@@ -2,7 +2,6 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2 } from 'lucide-react'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
-import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
@@ -16,7 +15,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ApiError } from '@/shared/api/client'
-import { signOut } from '@/shared/auth/store'
+import { useSignOut } from '@/shared/auth/useSignOut'
 import { useAccount, useChangePassword, useUpdateProfile } from './api'
 
 const DISPLAY_NAME_MAX_LENGTH = 100
@@ -48,7 +47,7 @@ type PasswordValues = z.infer<typeof passwordSchema>
 
 /** Lets the authenticated user manage their profile and password. */
 export function AccountSettingsPage() {
-  const navigate = useNavigate()
+  const signOut = useSignOut()
   const account = useAccount()
   const updateProfile = useUpdateProfile()
   const changePassword = useChangePassword()
@@ -95,7 +94,6 @@ export function AccountSettingsPage() {
 
   function handleSignOut() {
     signOut()
-    navigate('/login', { replace: true })
   }
 
   if (account.isPending) {

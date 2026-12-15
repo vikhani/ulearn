@@ -33,10 +33,7 @@ export function SettingsPage() {
       )}
 
       {preferences.isSuccess && (
-        <PreferencesForm
-          key={`${preferences.data.theme}-${preferences.data.defaultCourseVisibility}`}
-          preferences={preferences.data}
-        />
+        <PreferencesForm preferences={preferences.data} />
       )}
     </section>
   )
