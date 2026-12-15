@@ -83,21 +83,21 @@ This change follows Apple's Human Interface Guidelines for materials and color. 
 
 ### 1. Tokens plus a single `.glass` utility, CSS-first
 
-Add per-theme tokens in `index.css` — `--glass-bg` (semi-opaque tint), `--glass-blur` (`blur(20px) saturate(180%)`), `--glass-border`, `--glass-highlight` (inset top edge), `--glass-shadow` — and expose one `.glass` utility composing tint + `backdrop-filter` (with `-webkit-` prefix) + border + inset highlight + shadow. Mirrors the existing `@theme inline` approach and keeps the recipe in one place.
+Add per-theme tokens in `index.css` — `--glass-bg` (semi-opaque tint), `--glass-blur` (`blur(24px) saturate(180%)`), `--glass-border`, `--glass-highlight` (inset top edge), `--glass-shadow`, plus `--ambient-1..3` for the backdrop — and expose one `.glass` utility composing tint + `backdrop-filter` (with `-webkit-` prefix) + border + inset highlight + shadow. Mirrors the existing `@theme inline` approach and keeps the recipe in one place. The tint is ~60% opaque so the backdrop reads through the material rather than looking flat.
 
 Alternative: inline Tailwind utility strings per component. Rejected — scatters the recipe and makes the "sparingly" rule hard to guard.
 
 ### 2. Ambient gradient as a fixed backdrop layer
 
-A fixed layer (`position: fixed; inset: 0; z-index: -1;`) using 2–3 accent-tinted radial gradients at low alpha over the base `--bg`, one set per theme. Gives the sticky nav something to sample and adds depth; kept low-contrast so resting text stays legible.
+A fixed layer (`position: fixed; inset: 0; z-index: -1;`) using 2–3 accent-tinted radial gradients (`--ambient-1..3`) over the base `--bg`, one set per theme. Gives the glass something to sample and adds depth; kept low-contrast so resting text stays legible.
 
 Alternative: a wallpaper image. Rejected — asset weight and theme parity.
 
-### 3. Sticky glass navigation
+### 3. Sticky header holding a floating glass pill
 
-The header becomes `sticky top-0 z-40` with the full-width glass surface; the inner nav keeps `max-w-5xl`. `main` keeps normal flow, so content scrolls under the sticky header and is blurred behind it — the canonical macOS toolbar behavior.
+The header becomes `sticky top-0 z-40` and transparent; inside it the `max-w-5xl` nav is the glass surface — a `rounded-full` pill floating over the content. `main` keeps normal flow, so content scrolls under the transparent header and is blurred behind the pill: Apple's floating functional layer (Liquid Glass), not a full-bleed bar.
 
-Alternative: keep the header non-sticky and glass only the overlays. Rejected — the material's core benefit (content passing beneath it) is lost.
+Alternative: a full-width glass bar. Rejected — a floating pill reads more clearly as a distinct material layer that content passes beneath.
 
 ### 4. Glass on overlays, opaque content
 

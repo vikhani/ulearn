@@ -32,7 +32,7 @@ test.describe('Visual language: glass chrome', () => {
     await removeAllCourses(request)
   })
 
-  test('the top navigation is a sticky glass surface that content scrolls beneath', async ({
+  test('the floating glass navigation pill stays put while content scrolls beneath', async ({
     page,
     request,
   }) => {
@@ -45,12 +45,17 @@ test.describe('Visual language: glass chrome', () => {
     ).toHaveCount(5)
 
     const header = page.getByRole('banner')
-    const { backdropFilter, position } = await header.evaluate((el) => {
-      const style = getComputedStyle(el)
-      return { backdropFilter: style.backdropFilter, position: style.position }
-    })
-    expect(backdropFilter).toContain('blur(')
-    expect(position).toBe('sticky')
+    const pill = page.getByRole('navigation', { name: 'Main' })
+
+    expect(await header.evaluate((el) => getComputedStyle(el).position)).toBe(
+      'sticky',
+    )
+    expect(
+      await pill.evaluate((el) => getComputedStyle(el).backdropFilter),
+    ).toContain('blur(')
+    expect(
+      await pill.evaluate((el) => getComputedStyle(el).borderRadius),
+    ).not.toBe('0px')
 
     const main = page.getByRole('main')
     const mainBefore = await main.boundingBox()

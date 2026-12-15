@@ -109,10 +109,10 @@ Paths are given relative to the repository root. Backend integration tests exten
 
 | Requirement / scenario | Covering tests |
 | --- | --- |
-| **Glass material reserved for functional chrome** — nav, dialogs, menus, and toasts use the glass material; content surfaces stay opaque | Frontend: `shared/layout/AppLayout.test.tsx` (sticky glass header with content beneath it), `components/ui/ui.test.tsx` (dialog carries `glass`; `Card` does not; toast host mounts), `shared/layout/AccountMenu.test.tsx` (dropdown menu carries `glass`). |
+| **Glass material reserved for functional chrome** — nav, dialogs, menus, and toasts use the glass material; content surfaces stay opaque | Frontend: `shared/layout/AppLayout.test.tsx` (sticky header holding the floating glass nav pill), `components/ui/ui.test.tsx` (dialog carries `glass`; `Card` does not; toast host mounts), `shared/layout/AccountMenu.test.tsx` (dropdown menu carries `glass`). |
 | **Ambient gradient backdrop** — present, fixed, and themed | Manually verified in the browser. `frontend/src/index.css` renders a fixed `body::before` layer (`position: fixed; inset: 0; z-index: -1`) built from accent-tinted radial gradients over `--bg`; the light and dark variants follow `--accent-bg`, and the layer stays in place while content scrolls. |
 | **Accessibility and support fallbacks** — reduced transparency, increased contrast, unsupported blur | Manually verified, CSS-only: jsdom cannot evaluate media queries or `@supports`. In `frontend/src/index.css`, `@media (prefers-reduced-transparency: reduce)` and `@supports not ((backdrop-filter: blur()) or (-webkit-backdrop-filter: blur()))` render the glass surfaces opaque over `--bg`, and `@media (prefers-contrast: more)` strengthens the glass border and tint. |
-| **Glass material in real chrome** — sticky glass nav with content scrolling beneath, translucent dialog, account menu, and toast | E2E: `tests/glass-chrome.spec.ts`. |
+| **Glass material in real chrome** — floating glass nav pill with content scrolling beneath, translucent dialog, account menu, and toast | E2E: `tests/glass-chrome.spec.ts`. |
 
 ## Flow-to-spec (Playwright) mapping
 

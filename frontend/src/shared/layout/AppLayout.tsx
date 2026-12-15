@@ -13,10 +13,10 @@ export function AppLayout() {
   return (
     <div className="flex min-h-svh flex-col text-foreground">
       <ThemeSync />
-      <header className="glass sticky top-0 z-40">
+      <header className="sticky top-0 z-40 px-4 pt-3">
         <nav
           aria-label="Main"
-          className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3"
+          className="glass mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 rounded-full px-4 py-2"
         >
           <NavLink
             to="/courses"
