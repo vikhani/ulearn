@@ -75,6 +75,26 @@ describe('LessonPlayer', () => {
     )
   })
 
+  it('passes the start position through to the player', async () => {
+    createPlayerMock.mockResolvedValue(fakePlayer())
+    render(
+      <LessonPlayer
+        lessonId="l1"
+        videoId="vid1"
+        title="First lesson"
+        startSeconds={42}
+        onHeartbeat={vi.fn()}
+      />,
+    )
+
+    await waitFor(() =>
+      expect(createPlayerMock).toHaveBeenCalledWith(
+        expect.any(HTMLElement),
+        expect.objectContaining({ startSeconds: 42 }),
+      ),
+    )
+  })
+
   it('reports heartbeats on pause and end with the watched time', async () => {
     const options = captureOptions()
     const onHeartbeat = renderPlayer()

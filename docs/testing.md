@@ -73,6 +73,9 @@ Paths are given relative to the repository root. Backend integration tests exten
 | **Automatic progress in the embedded player** — FLOW-3 — watch a Lesson to completion | Backend: `progress/internal/ProgressTrackingIntegrationTest#recordsCompletionWhenWatchedToThreshold`, `#recordsInProgressForPartialWatch`, `#repeatedHeartbeatsAreIdempotentAndMonotonic`; `progress/persistence/LessonProgressPersistenceTest`. Frontend: `features/progress/LessonPlayer.test.tsx`, `features/progress/useHeartbeatTimer.test.ts`, `features/progress/youtube.test.ts`, `features/progress/api.test.tsx`. E2E: `tests/flow-3-study.spec.ts`. |
 | **Manual progress adjustment** — FLOW-4 — manually mark and clear a Lesson | Backend: `progress/internal/ProgressTrackingIntegrationTest#manualMarkTakesPrecedenceOverAutomaticTracking`, `#clearingManualMarkReturnsToAutomaticTracking`, `#manualCompletionOfUnavailableLessonCountsTowardProgress`, `#returnsNotFoundForUnknownLesson`. Frontend: `features/progress/api.test.tsx`, `features/courses/CourseDetailPage.test.tsx`. E2E: `tests/flow-4-manual-progress.spec.ts`. |
 | **Course progress and completion** — progress reflects completed Lessons | Backend: `progress/internal/ProgressTrackingIntegrationTest#courseProgressIsCompletedOverAllLessons`, `#emptyPlaylistProgressIsUndefined`, `#courseCompleteOnlyWhenAllLessonsComplete`, `#progressIsIsolatedBetweenUsers`. Frontend: `features/courses/CourseDetailPage.test.tsx` (empty-course undefined progress). |
+| **Lesson playback position tracking** — record the latest position separately from completion | Backend: `progress/persistence/LessonProgressPersistenceTest#recordAutomaticTracksLatestPositionSeparatelyFromMax`, `#recordAutomaticClampsPositionToDuration`, `#recordAutomaticKeepsMaxWatchedMonotonicWhilePositionMovesBack`; `progress/internal/ProgressTrackingIntegrationTest#heartbeatRecordsTheResumePosition`, `#resumePositionsAreIsolatedBetweenUsers`. Frontend: `features/progress/youtube.test.ts` (`playerVars.start`), `features/progress/LessonPlayer.test.tsx` (start forwarded), `features/courses/CourseDetailPage.test.tsx` (start reaches the player). E2E: `tests/flow-9-lesson-resume.spec.ts`. |
+| **Resume playback at the last position** — resume an in-progress Lesson, restart near-end/completed | Backend: `progress/internal/ProgressTrackingIntegrationTest#courseProgressReturnsTheRecordedResumePosition`, `#resumePositionRestartsAtOrAfterTheCompletionThreshold`, `#completedLessonResumesFromTheBeginning`, `#lessonWithoutPositionResumesFromTheBeginning`. Frontend: `features/progress/LessonPlayer.test.tsx`, `features/courses/CourseDetailPage.test.tsx`. E2E: `tests/flow-9-lesson-resume.spec.ts`. |
+| **Per-Lesson progress visibility** — watched percentage and bar in the lesson list | Frontend: `features/progress/format.test.ts`, `features/progress/LessonRow.test.tsx`, `features/courses/CourseDetailPage.test.tsx`. E2E: `tests/flow-9-lesson-resume.spec.ts`. |
 
 ### study-plans
 
@@ -104,7 +107,7 @@ Paths are given relative to the repository root. Backend integration tests exten
 
 ## Flow-to-spec (Playwright) mapping
 
-Each user flow from the PRD (`FLOW-1`…`FLOW-8`) has one Playwright spec, except
+Each user flow from the PRD (`FLOW-1`…`FLOW-9`) has one Playwright spec, except
 FLOW-8, which has no spec on this branch.
 
 | Flow | Description | Playwright spec |
@@ -117,6 +120,7 @@ FLOW-8, which has no spec on this branch.
 | FLOW-6 | Build a compilation | `tests/flow-6-compilations.spec.ts` |
 | FLOW-7 | Share a course/compilation and view it publicly | `tests/flow-7-sharing.spec.ts` |
 | FLOW-8 | Re-sync a course | **uncovered — follow-up** |
+| FLOW-9 | Resume a lesson from where it stopped | `tests/flow-9-lesson-resume.spec.ts` |
 | — | App shell smoke | `tests/smoke.spec.ts` |
 
 ## Uncovered scenarios and follow-ups

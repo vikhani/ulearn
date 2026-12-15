@@ -14,8 +14,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Seeds the single bootstrap account from environment config on startup, idempotently: the user row
- * is created once, and its credential is kept in sync with the configured password as a BCrypt hash
- * (ADR-0008). The password value itself is never logged or persisted in plaintext.
+ * is created once, and its credential is created only when absent as a BCrypt hash (ADR-0008). The
+ * configured password is never logged or persisted in plaintext, and an existing credential is left
+ * untouched so password changes made through the API survive restarts.
  */
 @Component
 @RequiredArgsConstructor
@@ -35,11 +36,10 @@ class BootstrapUserInitializer implements ApplicationRunner {
             .findByUsername(username)
             .orElseGet(() -> userRepository.save(new UserEntity(username, username)));
 
+    if (credentialRepository.existsById(user.getId())) {
+      return;
+    }
     String passwordHash = passwordEncoder.encode(bootstrapUserProperties.getPassword());
-    credentialRepository
-        .findById(user.getId())
-        .ifPresentOrElse(
-            credential -> credential.setPasswordHash(passwordHash),
-            () -> credentialRepository.save(new CredentialEntity(user.getId(), passwordHash)));
+    credentialRepository.save(new CredentialEntity(user.getId(), passwordHash));
   }
 }

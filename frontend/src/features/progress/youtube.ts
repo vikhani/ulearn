@@ -9,6 +9,7 @@ export type YouTubePlayer = {
 
 export type YouTubePlayerOptions = {
   videoId: string
+  startSeconds?: number
   onStateChange: (state: PlaybackState) => void
   onError?: () => void
 }
@@ -93,12 +94,15 @@ export function loadYouTubeIframeApi(): Promise<YTNamespace> {
  */
 export async function createYouTubePlayer(
   container: HTMLElement,
-  { videoId, onStateChange, onError }: YouTubePlayerOptions,
+  { videoId, startSeconds = 0, onStateChange, onError }: YouTubePlayerOptions,
 ): Promise<YouTubePlayer> {
   const api = await loadYouTubeIframeApi()
   const target = document.createElement('div')
   target.className = 'h-full w-full'
   container.replaceChildren(target)
+
+  const playerVars: Record<string, number> = { rel: 0, playsinline: 1 }
+  if (startSeconds > 0) playerVars.start = Math.floor(startSeconds)
 
   const destroy = () => {
     instance.destroy()
@@ -112,7 +116,7 @@ export async function createYouTubePlayer(
         videoId,
         width: '100%',
         height: '100%',
-        playerVars: { rel: 0, playsinline: 1 },
+        playerVars,
         events: {
           onReady: () =>
             resolve({

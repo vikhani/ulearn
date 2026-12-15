@@ -9,6 +9,7 @@ export type StoredAuth = {
 export type AccountIdentity = {
   id: string
   username: string
+  displayName: string | null
 }
 
 export const AUTH_STORAGE_KEY = 'ulearn.auth'
@@ -47,8 +48,10 @@ function isAccountIdentity(value: unknown): value is AccountIdentity {
     value !== null &&
     'id' in value &&
     'username' in value &&
+    'displayName' in value &&
     typeof value.id === 'string' &&
-    typeof value.username === 'string'
+    typeof value.username === 'string' &&
+    (typeof value.displayName === 'string' || value.displayName === null)
   )
 }
 
@@ -93,6 +96,16 @@ export function getAuthHeader(): string | null {
   return getAuth()?.header ?? null
 }
 
+function persist(auth: StoredAuth): StoredAuth {
+  current = auth
+  try {
+    sessionStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(auth))
+  } catch {
+    // sessionStorage can be unavailable (private mode); in-memory auth still works.
+  }
+  return auth
+}
+
 /** Stores Basic credentials for the current tab session. */
 export function setAuth(
   username: string,
@@ -104,13 +117,19 @@ export function setAuth(
     header: encodeBasicAuth(username, password),
   }
   if (id) auth.id = id
-  current = auth
-  try {
-    sessionStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(auth))
-  } catch {
-    // sessionStorage can be unavailable (private mode); in-memory auth still works.
+  return persist(auth)
+}
+
+/** Replaces the stored password after a successful password change. */
+export function updatePassword(password: string): StoredAuth {
+  const auth = getAuth()
+  if (!auth) {
+    throw new Error('No authenticated session to update')
   }
-  return auth
+  return persist({
+    ...auth,
+    header: encodeBasicAuth(auth.username, password),
+  })
 }
 
 /** Verifies credentials against the account endpoint, then stores them. */

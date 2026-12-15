@@ -10,6 +10,7 @@ export const YT_STATE = {
 export type YouTubeStub = {
   players: number
   currentTime: number
+  playerVars: Record<string, number> | null
   setCurrentTime: (seconds: number) => void
   emit: (state: number) => void
 }
@@ -23,14 +24,16 @@ declare global {
 /**
  * Replaces the YouTube IFrame Player API with a controllable stub before the app loads, so specs
  * drive playback deterministically instead of relying on the real embed (which needs network media
- * and is flaky). The stub implements only the surface `createYouTubePlayer` uses.
+ * and is flaky). The stub implements only the surface `createYouTubePlayer` uses, and captures the
+ * most recent player's `playerVars` (including `start`) for assertions.
  */
 export async function stubYouTubePlayer(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const listeners = new Set<(event: { data: number }) => void>()
-    const stub = {
+    const stub: YouTubeStub = {
       players: 0,
       currentTime: 0,
+      playerVars: null,
       setCurrentTime(seconds: number) {
         stub.currentTime = seconds
       },
@@ -46,6 +49,7 @@ export async function stubYouTubePlayer(page: Page): Promise<void> {
       constructor(
         _element: HTMLElement,
         options: {
+          playerVars?: Record<string, number>
           events: {
             onReady: () => void
             onStateChange: (event: { data: number }) => void
@@ -53,6 +57,7 @@ export async function stubYouTubePlayer(page: Page): Promise<void> {
         },
       ) {
         stub.players += 1
+        stub.playerVars = options.playerVars ?? null
         const listener = (event: { data: number }) =>
           options.events.onStateChange(event)
         listeners.add(listener)

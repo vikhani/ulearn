@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 type PlayerOptions = {
   videoId: string
+  playerVars: Record<string, number>
   events: {
     onReady: () => void
     onStateChange: (event: { data: number }) => void
@@ -116,6 +117,33 @@ describe('youtube iframe api', () => {
     player.destroy()
     expect(FakePlayer.last?.destroyed).toBe(true)
     expect(container.childElementCount).toBe(0)
+  })
+
+  it('sets playerVars.start when a positive start is given', async () => {
+    installFakeApi()
+    const { createYouTubePlayer } = await loadModule()
+    const playerPromise = createYouTubePlayer(document.createElement('div'), {
+      videoId: 'vid1',
+      startSeconds: 42,
+      onStateChange: vi.fn(),
+    })
+    await vi.waitFor(() => expect(FakePlayer.last).toBeDefined())
+    expect(FakePlayer.last?.options.playerVars.start).toBe(42)
+    FakePlayer.last?.options.events.onReady()
+    await playerPromise
+  })
+
+  it('omits playerVars.start when the start is zero or missing', async () => {
+    installFakeApi()
+    const { createYouTubePlayer } = await loadModule()
+    const playerPromise = createYouTubePlayer(document.createElement('div'), {
+      videoId: 'vid1',
+      onStateChange: vi.fn(),
+    })
+    await vi.waitFor(() => expect(FakePlayer.last).toBeDefined())
+    expect(FakePlayer.last?.options.playerVars).not.toHaveProperty('start')
+    FakePlayer.last?.options.events.onReady()
+    await playerPromise
   })
 
   it('reports player errors', async () => {

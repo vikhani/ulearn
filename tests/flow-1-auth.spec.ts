@@ -24,7 +24,8 @@ test.describe('FLOW-1: sign in / sign out', () => {
       page.getByRole('heading', { name: 'Courses', exact: true }),
     ).toBeVisible()
 
-    await page.getByRole('button', { name: 'Sign out' }).click()
+    await page.getByRole('button', { name: username }).click()
+    await page.getByRole('menuitem', { name: 'Log out' }).click()
     await expect(page).toHaveURL(/\/login$/)
 
     await page.goto('/plans')

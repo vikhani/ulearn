@@ -73,7 +73,7 @@ describe('LoginPage', () => {
 
   it('signs in, stores the session, and navigates to courses', async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse({ id: 'user-1', username: 'admin' }),
+      jsonResponse({ id: 'user-1', username: 'admin', displayName: null }),
     )
     renderLogin()
 
@@ -93,7 +93,7 @@ describe('LoginPage', () => {
 
   it('returns to the intended route after signing in', async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse({ id: 'user-1', username: 'admin' }),
+      jsonResponse({ id: 'user-1', username: 'admin', displayName: null }),
     )
     renderLogin({ from: '/plans' })
 
@@ -144,7 +144,7 @@ describe('LoginPage', () => {
     const pendingButton = screen.getByRole('button', { name: 'Signing in…' })
     expect(pendingButton).toBeDisabled()
 
-    resolveRequest(jsonResponse({ id: 'user-1', username: 'admin' }))
+    resolveRequest(jsonResponse({ id: 'user-1', username: 'admin', displayName: null }))
     expect(
       await screen.findByRole('heading', { name: 'Courses' }),
     ).toBeInTheDocument()

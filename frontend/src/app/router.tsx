@@ -5,12 +5,13 @@ import { CompilationsPage } from '@/features/compilations/CompilationsPage'
 import { CourseDetailPage } from '@/features/courses/CourseDetailPage'
 import { CourseListPage } from '@/features/courses/CourseListPage'
 import { PlansPage } from '@/features/plans/PlansPage'
+import { SettingsPage } from '@/features/preferences/SettingsPage'
 import { PublicSharePage } from '@/features/sharing/PublicSharePage'
 import { RequireAuth } from '@/shared/auth/RequireAuth'
 import { AppLayout } from '@/shared/layout/AppLayout'
 import { RouteErrorPage } from '@/shared/layout/ErrorBoundary'
 import { NotFoundPage } from '@/shared/layout/NotFoundPage'
-import { PlaceholderPage } from '@/shared/layout/PlaceholderPage'
+import { AccountSettingsPage } from '@/features/account/AccountSettingsPage'
 
 export const routes: RouteObject[] = [
   {
@@ -41,10 +42,10 @@ export const routes: RouteObject[] = [
       },
       { path: 'compilations/:id', element: <CompilationDetailPage /> },
       { path: 'plans', element: <PlansPage /> },
-      { path: 'settings', element: <PlaceholderPage title="Settings" /> },
+      { path: 'settings', element: <SettingsPage /> },
       {
         path: 'settings/account',
-        element: <PlaceholderPage title="Account settings" />,
+        element: <AccountSettingsPage />,
       },
       { path: '*', element: <NotFoundPage /> },
     ],
