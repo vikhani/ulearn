@@ -11,9 +11,9 @@ const NAV_ITEMS = [
 
 export function AppLayout() {
   return (
-    <div className="flex min-h-svh flex-col bg-background text-foreground">
+    <div className="flex min-h-svh flex-col text-foreground">
       <ThemeSync />
-      <header className="border-b border-border">
+      <header className="glass sticky top-0 z-40">
         <nav
           aria-label="Main"
           className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3"

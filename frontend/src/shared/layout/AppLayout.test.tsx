@@ -40,4 +40,21 @@ describe('AppLayout', () => {
       '/plans',
     )
   })
+
+  it('applies the sticky glass classes to the header above the content', () => {
+    render(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <MemoryRouter initialEntries={['/courses']}>
+          <AppLayout />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    const header = screen.getByRole('banner')
+    expect(header).toHaveClass('glass', 'sticky', 'top-0', 'z-40')
+
+    const main = screen.getByRole('main')
+    const position = header.compareDocumentPosition(main)
+    expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
 })

@@ -76,6 +76,18 @@ describe('ui primitives', () => {
     expect(screen.getByText('Body')).toBeInTheDocument()
   })
 
+  it('keeps content surfaces opaque', () => {
+    render(
+      <Card>
+        <CardContent>Body</CardContent>
+      </Card>,
+    )
+
+    const card = screen.getByText('Body').closest('[data-slot="card"]')
+    expect(card).not.toBeNull()
+    expect(card).not.toHaveClass('glass')
+  })
+
   it('opens a dialog with an accessible title', () => {
     render(
       <Dialog open>
@@ -87,6 +99,7 @@ describe('ui primitives', () => {
     )
 
     expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toHaveClass('glass')
     expect(screen.getByText('Add course')).toBeInTheDocument()
   })
 

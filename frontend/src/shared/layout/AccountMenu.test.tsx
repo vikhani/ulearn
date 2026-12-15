@@ -50,6 +50,7 @@ describe('AccountMenu', () => {
 
     await openMenu()
 
+    expect(screen.getByRole('menu')).toHaveClass('glass')
     expect(
       screen.getByRole('menuitem', { name: 'Settings' }),
     ).toBeInTheDocument()
