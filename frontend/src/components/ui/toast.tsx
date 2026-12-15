@@ -8,7 +8,7 @@ function Toaster(props: ToasterProps) {
       toastOptions={{
         classNames: {
           toast:
-            'group toast border border-border bg-card text-card-foreground shadow-token',
+            'group toast glass [--normal-bg:var(--glass-bg)] [--normal-border:var(--glass-border)] [--normal-text:var(--text-h)] [--normal-bg-hover:var(--glass-bg)] [--normal-border-hover:var(--glass-border)]',
           description: 'text-muted-foreground',
           actionButton: 'bg-primary text-primary-foreground',
           cancelButton: 'bg-muted text-muted-foreground',

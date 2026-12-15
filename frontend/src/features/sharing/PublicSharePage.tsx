@@ -10,7 +10,7 @@ export function PublicSharePage() {
   const share = usePublicShare(token)
 
   return (
-    <div className="min-h-svh bg-background text-foreground">
+    <div className="min-h-svh text-foreground">
       <header className="border-b border-border">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between px-4 py-3">
           <span className="font-heading text-lg font-semibold">ulearn</span>

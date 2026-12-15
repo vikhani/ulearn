@@ -105,6 +105,15 @@ Paths are given relative to the repository root. Backend integration tests exten
 | **Single repository with scripted, containerized build** — one-command local stack | No automated test asserts this scenario. Exercised indirectly by the scripts in `scripts/` (`setup.sh`, `build.sh`, `run.sh`) and the CI `docker` job (`.github/workflows/ci.yml`, `docker compose build`). |
 | **Path-filtered CI with agent-config validation** — agent-only pull request skips the heavy jobs | No automated test asserts the path-filter behavior itself. Enforced by `.github/workflows/ci.yml` (`changes` job via `dorny/paths-filter`, `agent-config` job) and validated locally by `./scripts/validate-agent-config.sh` (part of `make lint`). |
 
+### visual-language
+
+| Requirement / scenario | Covering tests |
+| --- | --- |
+| **Glass material reserved for functional chrome** — nav, dialogs, menus, and toasts use the glass material; content surfaces stay opaque | Frontend: `shared/layout/AppLayout.test.tsx` (sticky header holding the floating glass nav pill), `components/ui/ui.test.tsx` (dialog carries `glass`; `Card` does not; toast host mounts), `shared/layout/AccountMenu.test.tsx` (dropdown menu carries `glass`). |
+| **Ambient gradient backdrop** — present, fixed, and themed | Manually verified in the browser. `frontend/src/index.css` renders a fixed `body::before` layer (`position: fixed; inset: 0; z-index: -1`) built from accent-tinted radial gradients over `--bg`; the light and dark variants follow `--accent-bg`, and the layer stays in place while content scrolls. |
+| **Accessibility and support fallbacks** — reduced transparency, increased contrast, unsupported blur | Manually verified, CSS-only: jsdom cannot evaluate media queries or `@supports`. In `frontend/src/index.css`, `@media (prefers-reduced-transparency: reduce)` and `@supports not ((backdrop-filter: blur()) or (-webkit-backdrop-filter: blur()))` render the glass surfaces opaque over `--bg`, and `@media (prefers-contrast: more)` strengthens the glass border and tint. |
+| **Glass material in real chrome** — floating glass nav pill with content scrolling beneath, translucent dialog, account menu, and toast | E2E: `tests/glass-chrome.spec.ts`. |
+
 ## Flow-to-spec (Playwright) mapping
 
 Each user flow from the PRD (`FLOW-1`…`FLOW-9`) has one Playwright spec, except

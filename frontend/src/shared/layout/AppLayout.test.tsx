@@ -40,4 +40,26 @@ describe('AppLayout', () => {
       '/plans',
     )
   })
+
+  it('renders a sticky header holding a floating glass pill over the content', () => {
+    render(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <MemoryRouter initialEntries={['/courses']}>
+          <AppLayout />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    expect(screen.getByRole('banner')).toHaveClass('sticky', 'top-0', 'z-40')
+    expect(screen.getByRole('navigation', { name: 'Main' })).toHaveClass(
+      'glass',
+      'rounded-full',
+    )
+
+    const main = screen.getByRole('main')
+    const position = screen
+      .getByRole('banner')
+      .compareDocumentPosition(main)
+    expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
 })

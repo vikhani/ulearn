@@ -35,6 +35,15 @@
   --shadow:
     rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
 
+  --glass-bg: rgba(255, 255, 255, 0.6);
+  --glass-blur: blur(24px) saturate(180%);
+  --glass-border: rgba(8, 6, 13, 0.1);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --glass-shadow: 0 18px 40px -16px rgba(8, 6, 13, 0.35);
+  --ambient-1: rgba(170, 59, 255, 0.08);
+  --ambient-2: rgba(170, 59, 255, 0.06);
+  --ambient-3: rgba(170, 59, 255, 0.05);
+
   color-scheme: light;
 }
 
@@ -51,6 +60,15 @@
   --destructive: #f87171;
   --shadow:
     rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+
+  --glass-bg: rgba(28, 30, 38, 0.6);
+  --glass-blur: blur(24px) saturate(180%);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --glass-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.7);
+  --ambient-1: rgba(192, 132, 252, 0.12);
+  --ambient-2: rgba(192, 132, 252, 0.1);
+  --ambient-3: rgba(192, 132, 252, 0.08);
 
   color-scheme: dark;
 }
@@ -70,6 +88,15 @@
     --destructive: #f87171;
     --shadow:
       rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+
+    --glass-bg: rgba(28, 30, 38, 0.6);
+    --glass-blur: blur(24px) saturate(180%);
+    --glass-border: rgba(255, 255, 255, 0.14);
+    --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    --glass-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.7);
+    --ambient-1: rgba(192, 132, 252, 0.12);
+    --ambient-2: rgba(192, 132, 252, 0.1);
+    --ambient-3: rgba(192, 132, 252, 0.08);
 
     color-scheme: dark;
   }
@@ -107,14 +134,76 @@
   --shadow-token: var(--shadow);
 }
 
+@layer components {
+  /* Translucent chrome material: tint + blur + specular edge + elevation. */
+  .glass {
+    background-color: var(--glass-bg);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-highlight), var(--glass-shadow);
+  }
+
+  /* Prefer solid chrome when the user opts out of transparency. Redefining the
+     tint token keeps anything derived from it (e.g. the toast) opaque too. */
+  @media (prefers-reduced-transparency: reduce) {
+    .glass {
+      --glass-bg: var(--bg);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
+  /* Strengthen the edge and tint when the user wants more contrast. */
+  @media (prefers-contrast: more) {
+    .glass {
+      --glass-bg: var(--bg);
+      --glass-border: var(--text-h);
+    }
+  }
+
+  /* Without backdrop blur, fall back to an opaque surface. */
+  @supports not (
+    (backdrop-filter: blur()) or (-webkit-backdrop-filter: blur())
+  ) {
+    .glass {
+      --glass-bg: var(--bg);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+}
+
 @layer base {
   * {
     @apply border-border;
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply text-foreground;
     margin: 0;
+  }
+
+  /* Fixed ambient backdrop the chrome material samples; stays put on scroll. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(60rem 40rem at 15% 0%, var(--ambient-1), transparent 60%),
+      radial-gradient(
+        50rem 35rem at 100% 10%,
+        var(--ambient-2),
+        transparent 55%
+      ),
+      radial-gradient(
+        70rem 45rem at 50% 120%,
+        var(--ambient-3),
+        transparent 60%
+      ),
+      var(--bg);
   }
 
   h1,
@@ -130,4 +219,10 @@
   min-height: 100svh;
   display: flex;
   flex-direction: column;
+}
+
+/* Sonner injects its own unlayered styles at runtime, so overriding its
+   elevation needs an unlayered selector more specific than its own. */
+[data-sonner-toast][data-styled='true'].glass {
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
 }
